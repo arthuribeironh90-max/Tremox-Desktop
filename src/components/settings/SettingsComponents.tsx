@@ -372,7 +372,7 @@ function ConsumptionSettings({
               <StatCard label="Saldo Total" value={formatCost(nexosSummary.totalBalance)} icon={<DollarSign className="w-5 h-5 text-tremox-success" />} />
               <StatCard label="Gasto Total" value={formatCost(nexosSummary.totalSpent)} icon={<CreditCard className="w-5 h-5 text-tremox-error" />} />
               <StatCard label="Restante" value={formatCost(nexosSummary.remainingBalance)} icon={<Wallet className="w-5 h-5 text-tremox-primary" />} />
-              <StatCard label="Chamadas" value={Object.values((nexosSummary as any).byIdentity || {}).reduce((a: any, b: any) => a + (b?.calls || 0), 0)} icon={<Zap className="w-5 h-5 text-tremox-warning" />} />
+              <StatCard label="Chamadas" value={Object.values((nexosSummary as any).byIdentity || {}).reduce((a: number, b: { calls?: number }) => a + (b?.calls || 0), 0)} icon={<Zap className="w-5 h-5 text-tremox-warning" />} />
             </div>
           ) : (
             <div className="text-center py-8 text-tremox-text-muted">

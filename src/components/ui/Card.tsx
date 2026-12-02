@@ -439,7 +439,7 @@ export function Skeleton({ variant = 'text', width, height, lines, className, ..
 // SPINNER
 // ============================================
 
-interface SpinnerProps extends React.HTMLAttributes<HTMLDivElement> {
+interface SpinnerProps extends React.SVGAttributes<SVGSVGElement> {
   size?: 'sm' | 'md' | 'lg';
 }
 
@@ -450,6 +450,8 @@ export function Spinner({ size = 'md', className, ...props }: SpinnerProps) {
     lg: 'w-8 h-8 border-3',
   };
   
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { onCopy, ...restProps } = props;
   return (
     <svg
       className={cn('animate-spin text-tremox-primary', sizeStyles[size], className)}
@@ -457,7 +459,7 @@ export function Spinner({ size = 'md', className, ...props }: SpinnerProps) {
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
-      {...props}
+      {...restProps}
     >
       <circle
         className="opacity-25"

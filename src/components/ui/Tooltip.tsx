@@ -39,7 +39,7 @@ export function Tooltip({ content, children, position = 'top', delay = 200 }: To
     right: 'right-full top-1/2 -translate-y-1/2 border-r-tremox-bg-tertiary',
   };
   
-  const child = React.isValidElement(children) ? children as React.ReactElement : React.createElement('span', null, children);
+  const child = React.isValidElement(children) ? children : React.createElement('span', null, children);
   
   return (
     <div

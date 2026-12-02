@@ -40,7 +40,7 @@ import { Tabs, TabPanel } from '../ui/Tabs';
 import { Modal, Dropdown, type DropdownItem } from '../ui/Modal';
 import { Sidebar, Header } from '../layout/Sidebar';
 import { formatTimestamp, generateId } from '../../utils';
-import Editor, { type MonacoEditor } from '@monaco-editor/react';
+import Editor from '@monaco-editor/react';
 import { Terminal as XTerm } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';

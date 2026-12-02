@@ -64,6 +64,7 @@ export interface AddProviderRequest {
   name: string;
   apiKey: string;
   baseUrl?: string;
+  [key: string]: unknown;
 }
 
 export interface AddProviderResponse {

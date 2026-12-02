@@ -253,6 +253,8 @@ export interface Message {
   isStreaming?: boolean;
   toolCalls?: ToolCall[];
   toolCallId?: string; // Para mensagens de tool result
+  attachments?: Attachment[];
+  finishReason?: string;
 }
 
 export interface ToolCall {

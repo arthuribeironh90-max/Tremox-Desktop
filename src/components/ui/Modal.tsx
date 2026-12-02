@@ -428,7 +428,7 @@ interface DropdownProps {
 export function Dropdown({ trigger, items, align = 'right', offset = 4 }: DropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLDivElement>(null);
   
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -521,11 +521,9 @@ export function Dropdown({ trigger, items, align = 'right', offset = 4 }: Dropdo
   
   return (
     <div className="relative inline-block" onClick={() => setIsOpen(!isOpen)}>
-      {React.cloneElement(trigger, {
-        ref: triggerRef,
-        'aria-haspopup': 'true',
-        'aria-expanded': isOpen,
-      })}
+      <div ref={triggerRef} onClick={() => setIsOpen(!isOpen)} aria-haspopup="true" aria-expanded={isOpen}>
+        {trigger}
+      </div>
       {isOpen && (
         <div
           ref={dropdownRef}
@@ -691,7 +689,7 @@ export function Skeleton({ variant = 'text', width, height, lines, className, ..
   );
 }
 
-interface SpinnerProps extends React.HTMLAttributes<HTMLDivElement> {
+interface SpinnerProps extends React.SVGAttributes<SVGSVGElement> {
   size?: 'sm' | 'md' | 'lg';
 }
 
@@ -702,6 +700,8 @@ export function Spinner({ size = 'md', className, ...props }: SpinnerProps) {
     lg: 'w-8 h-8 border-3',
   };
   
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { onCopy, ...restProps } = props;
   return (
     <svg
       className={cn('animate-spin text-tremox-primary', sizeStyles[size], className)}
@@ -709,7 +709,7 @@ export function Spinner({ size = 'md', className, ...props }: SpinnerProps) {
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
-      {...props}
+      {...restProps}
     >
       <circle
         className="opacity-25"
