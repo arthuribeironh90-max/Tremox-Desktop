@@ -43,11 +43,7 @@
         "language": "pt-BR",
         "template": "installer.wxs"
       },
-      "nsis": {
-        "installerIcon": "icons/icon.ico",
-        "headerImage": "icons/icon.ico",
-        "welcomeImage": "icons/icon.ico"
-      }
+      "nsis": {}
     },
     "macOS": {
       "entitlements": null,
