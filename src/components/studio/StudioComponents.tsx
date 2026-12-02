@@ -30,6 +30,8 @@ import {
   Brain,
   Sparkles,
   Loader2,
+  Bot,
+  Send,
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Input, Textarea, Select } from '../ui/Input';
@@ -38,7 +40,7 @@ import { Tabs, TabPanel } from '../ui/Tabs';
 import { Modal, Dropdown, type DropdownItem } from '../ui/Modal';
 import { Sidebar, Header } from '../layout/Sidebar';
 import { formatTimestamp, generateId } from '../../utils';
-import Editor from '@monaco-editor/react';
+import Editor, { type Editor as MonacoEditor } from '@monaco-editor/react';
 import { Terminal as XTerm } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
@@ -139,7 +141,7 @@ interface EditorTabProps {
 }
 
 export function EditorTab({ node, content, language, isDirty, onContentChange, onSave, onClose }: EditorTabProps) {
-  const editorRef = useRef<Editor>(null);
+  const editorRef = useRef<MonacoEditor | null>(null);
   const [mounted, setMounted] = useState(false);
   
   useEffect(() => {
@@ -230,7 +232,6 @@ export function StudioTerminal({ projectPath, onCommand }: TerminalProps) {
         background: '#0A0A0F',
         foreground: '#F5F5F5',
         cursor: '#7C3AED',
-        selection: '#7C3AED40',
         black: '#1A1A24',
         red: '#EF4444',
         green: '#22C55E',

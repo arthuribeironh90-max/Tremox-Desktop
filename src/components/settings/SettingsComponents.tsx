@@ -372,7 +372,7 @@ function ConsumptionSettings({
               <StatCard label="Saldo Total" value={formatCost(nexosSummary.totalBalance)} icon={<DollarSign className="w-5 h-5 text-tremox-success" />} />
               <StatCard label="Gasto Total" value={formatCost(nexosSummary.totalSpent)} icon={<CreditCard className="w-5 h-5 text-tremox-error" />} />
               <StatCard label="Restante" value={formatCost(nexosSummary.remainingBalance)} icon={<Wallet className="w-5 h-5 text-tremox-primary" />} />
-              <StatCard label="Chamadas" value={Object.values(nexosSummary.byIdentity).reduce((a: any, b: any) => a + b.calls, 0)} icon={<Zap className="w-5 h-5 text-tremox-warning" />} />
+              <StatCard label="Chamadas" value={Object.values((nexosSummary as any).byIdentity || {}).reduce((a: any, b: any) => a + (b?.calls || 0), 0)} icon={<Zap className="w-5 h-5 text-tremox-warning" />} />
             </div>
           ) : (
             <div className="text-center py-8 text-tremox-text-muted">
@@ -477,7 +477,7 @@ function ExosCard({ exos, onRefresh }: { exos: any; onRefresh: () => void }) {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-tremox-bg-tertiary flex items-center justify-center">
-            {providerInfo?.icon && <providerInfo.icon className="w-5 h-5" />}
+            {providerInfo?.icon && React.createElement(providerInfo.icon, { className: "w-5 h-5" })}
           </div>
           <div>
             <p className="font-medium">{providerInfo?.displayName || exos.providerName}</p>
