@@ -236,7 +236,7 @@ impl AiProvider for OpenAIProvider {
                 },
                 finish_reason: parse_finish_reason(choice["finish_reason"].as_str()),
             }],
-            usage: body["usage"].as_ref().map(|u| Usage {
+            usage: body.get("usage").map(|u| Usage {
                 prompt_tokens: u["prompt_tokens"].as_u64().unwrap_or(0) as u32,
                 completion_tokens: u["completion_tokens"].as_u64().unwrap_or(0) as u32,
                 total_tokens: u["total_tokens"].as_u64().unwrap_or(0) as u32,
@@ -274,7 +274,7 @@ impl AiProvider for OpenAIProvider {
                             }).collect()
                         }),
                     },
-                    finish_reason: choice["finish_reason"].as_str().and_then(parse_finish_reason),
+                    finish_reason: choice["finish_reason"].as_str().and_then(|s| parse_finish_reason(Some(s))),
                 }],
                 usage: None,
             }));

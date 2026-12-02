@@ -138,17 +138,16 @@ pub async fn send_chat_message(
     
     // Update conversation - just update the updated_at and message_count
     let pool_arc = std::sync::Arc::new(pool.inner().clone());
-    let conv_repo = ConversationRepository::new(pool_arc);
+    let conv_repo = ConversationRepository::new(pool_arc.clone());
     conversation.updated_at = chrono::Utc::now().timestamp_millis();
     conversation.message_count += 1;
     conversation.last_message_preview = Some(assistant_msg.content[..assistant_msg.content.len().min(100)].to_string());
-    conversation.update(&conversation).await.map_err(|e| e.to_string())?;
+    conv_repo.update(&conversation).await.map_err(|e| e.to_string())?;
     
     // Record Nexos consumption
     if let (Some(input), Some(output)) = (assistant_msg.tokens_input, assistant_msg.tokens_output) {
-        let pool_arc = std::sync::Arc::new(pool.inner().clone());
         let _ = record_nexos_consumption(
-            pool_arc,
+            &pool_arc,
             Some(request.conversation_id.clone()),
             Some(assistant_msg.id.clone()),
             &request.model_identity,
@@ -323,16 +322,16 @@ pub async fn stream_chat_message(
     
     // Update conversation
     let pool_arc = std::sync::Arc::new(pool.inner().clone());
-    let conv_repo = ConversationRepository::new(std::sync::Arc::new(pool.inner().clone()));
+    let conv_repo = ConversationRepository::new(pool_arc.clone());
     conversation.updated_at = chrono::Utc::now().timestamp_millis();
     conversation.message_count += 1;
     conversation.last_message_preview = Some(final_msg.content[..final_msg.content.len().min(100)].to_string());
-    conversation.update(&conversation).await.map_err(|e| e.to_string())?;
+    conv_repo.update(&conversation).await.map_err(|e| e.to_string())?;
     
     // Record consumption
     if total_input_tokens > 0 || total_output_tokens > 0 {
         let _ = record_nexos_consumption(
-            std::sync::Arc::new(pool.inner().clone()),
+            &pool_arc,
             Some(request.conversation_id),
             Some(streaming_msg_id),
             &request.model_identity,

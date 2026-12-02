@@ -213,12 +213,13 @@ impl AiProvider for AnthropicProvider {
         if let Some(tools) = request.tools {
             body["tools"] = json!(tools);
             if let Some(choice) = request.tool_choice {
-                body["tool_choice"] = json!(match choice {
+                let tool_choice = match choice {
                     ToolChoice::Auto => "auto",
                     ToolChoice::Required => "any",
                     ToolChoice::None => "none",
-                    ToolChoice::Function { name } => json!({ "name": name }),
-                });
+                    ToolChoice::Function { name } => { "name": name },
+                };
+                body["tool_choice"] = json!(tool_choice);
             }
         }
         
@@ -271,7 +272,7 @@ impl AiProvider for AnthropicProvider {
                 },
                 finish_reason: if has_tool_calls { FinishReason::ToolCalls } else { FinishReason::Stop },
             }],
-            usage: body["usage"].as_ref().map(|u| Usage {
+            usage: body.get("usage").map(|u| Usage {
                 prompt_tokens: u["input_tokens"].as_u64().unwrap_or(0) as u32,
                 completion_tokens: u["output_tokens"].as_u64().unwrap_or(0) as u32,
                 total_tokens: u["input_tokens"].as_u64().unwrap_or(0) as u32 + u["output_tokens"].as_u64().unwrap_or(0) as u32,
@@ -319,7 +320,7 @@ impl AiProvider for AnthropicProvider {
                             delta: ChatDelta { role: None, content: None, reasoning: None, tool_calls: None },
                             finish_reason: Some(FinishReason::Stop),
                         }],
-                        usage: chunk["usage"].as_ref().map(|u| Usage {
+                        usage: chunk.get("usage").map(|u| Usage {
                             prompt_tokens: u["input_tokens"].as_u64().unwrap_or(0) as u32,
                             completion_tokens: u["output_tokens"].as_u64().unwrap_or(0) as u32,
                             total_tokens: u["input_tokens"].as_u64().unwrap_or(0) as u32 + u["output_tokens"].as_u64().unwrap_or(0) as u32,

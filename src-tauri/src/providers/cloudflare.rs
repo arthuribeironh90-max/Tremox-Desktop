@@ -137,9 +137,9 @@ impl AiProvider for CloudflareProvider {
         
         let stream = resp.bytes_stream();
         let stream = stream
-            .map(move |chunk| {
-                let chunk = chunk?;
-                let text = String::from_utf8_lossy(&chunk);
+            .map(move |chunk_result| {
+                let chunk = chunk_result?;
+                let text = String::from_utf8_lossy(chunk.as_ref());
                 parse_sse_stream(&text)
             })
             .filter_map(|r| async move { r.transpose() })
