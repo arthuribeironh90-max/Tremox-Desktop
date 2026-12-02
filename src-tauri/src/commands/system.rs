@@ -45,7 +45,8 @@ pub async fn select_file(app: AppHandle, request: SelectFileRequest) -> Result<S
     
     if let Some(filters) = request.filters {
         for filter in filters {
-            dialog = dialog.add_filter(&filter.name, &filter.extensions);
+            let extensions: Vec<&str> = filter.extensions.iter().map(|s| s.as_str()).collect();
+            dialog = dialog.add_filter(&filter.name, &extensions);
         }
     }
     
@@ -72,7 +73,8 @@ pub async fn save_file_dialog(app: AppHandle, request: SaveFileRequest) -> Resul
     
     if let Some(filters) = request.filters {
         for filter in filters {
-            dialog = dialog.add_filter(&filter.name, &filter.extensions);
+            let extensions: Vec<&str> = filter.extensions.iter().map(|s| s.as_str()).collect();
+            dialog = dialog.add_filter(&filter.name, &extensions);
         }
     }
     
@@ -104,15 +106,14 @@ pub async fn show_message_box(app: AppHandle, request: MessageBoxRequest) -> Res
         _ => tauri_plugin_dialog::MessageDialogKind::Info,
     };
     
-    let buttons = request.buttons.unwrap_or_else(|| vec!["OK".to_string()]);
+    let _buttons = request.buttons.unwrap_or_else(|| vec!["OK".to_string()]);
     
     // Tauri dialog doesn't directly return button index, simplified
     app.dialog()
         .message(&request.message)
         .title(&request.title)
         .kind(kind)
-        .show(|_| {})
-        .await;
+        .show(|_| {});
     
     Ok(MessageBoxResponse { button_index: 0 })
 }

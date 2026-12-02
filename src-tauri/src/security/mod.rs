@@ -32,9 +32,9 @@ pub fn store_credential(name: &str, secret: &str) -> Result<()> {
     
     let credential = CREDENTIALW {
         Type: CRED_TYPE_GENERIC,
-        TargetName: PCWSTR::from_raw(target_name_wide.as_ptr()),
-        UserName: PWSTR::from_raw(user_name_wide.as_ptr() as *mut u16),
-        CredentialBlob: secret_wide.as_ptr() as *mut u8,
+        TargetName: windows::core::PWSTR::from_raw(target_name_wide.as_mut_ptr()),
+        UserName: windows::core::PWSTR::from_raw(user_name_wide.as_mut_ptr()),
+        CredentialBlob: secret_wide.as_mut_ptr() as *mut u8,
         CredentialBlobSize: (secret_wide.len() * 2) as u32,
         Persist: CRED_PERSIST_LOCAL_MACHINE,
         AttributeCount: 0,
@@ -62,7 +62,7 @@ pub fn get_credential(name: &str) -> Result<Option<String>> {
     unsafe {
         let mut cred_ptr: *mut CREDENTIALW = std::ptr::null_mut();
         let result = CredReadW(
-            PCWSTR::from_raw(target_name_wide.as_ptr()),
+            windows::core::PCWSTR::from_raw(target_name_wide.as_ptr()),
             CRED_TYPE_GENERIC,
             0,
             &mut cred_ptr,
@@ -71,7 +71,7 @@ pub fn get_credential(name: &str) -> Result<Option<String>> {
         if result.is_err() {
             let err = result.unwrap_err();
             // Not found
-            if err.code() == HRESULT(0x8007044F).0 { // ERROR_NOT_FOUND
+            if err.code().0 == 0x8007044F { // ERROR_NOT_FOUND
                 return Ok(None);
             }
             return Err(anyhow::anyhow!("Failed to read credential: {}", err));
@@ -112,7 +112,7 @@ pub fn delete_credential(name: &str) -> Result<()> {
     
     unsafe {
         CredDeleteW(
-            PCWSTR::from_raw(target_name_wide.as_ptr()),
+            windows::core::PCWSTR::from_raw(target_name_wide.as_ptr()),
             CRED_TYPE_GENERIC,
             0,
         )?;
@@ -133,7 +133,7 @@ pub fn list_credentials(prefix: Option<&str>) -> Result<Vec<String>> {
         let mut count: u32 = 0;
         
         CredEnumerateW(
-            PCWSTR::from_raw(filter_wide.as_ptr()),
+            windows::core::PCWSTR::from_raw(filter_wide.as_ptr()),
             0,
             &mut count,
             &mut cred_ptr,

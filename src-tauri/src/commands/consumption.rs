@@ -6,8 +6,9 @@ use crate::providers::init_registry;
 use crate::security;
 use serde::{Deserialize, Serialize};
 use tauri::State;
-use sqlx::SqlitePool;
+use sqlx::{SqlitePool, Pool, Sqlite};
 use uuid::Uuid;
+use std::sync::Arc;
 
 #[derive(Debug, Serialize)]
 pub struct NexosSummaryResponse {
@@ -47,11 +48,13 @@ pub struct NexosHistoryItem {
 
 #[tauri::command]
 pub async fn get_nexos_summary(pool: State<'_, SqlitePool>) -> Result<NexosSummaryResponse, String> {
-    let repo = NexosConsumptionRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = NexosConsumptionRepository::new(pool_arc);
     let consumptions = repo.get_summary().await.map_err(|e| e.to_string())?;
     
     // Get initial balance from settings
-    let settings_repo = SettingsRepository::new(pool.inner().clone());
+        let pool_arc = Arc::new(pool.inner().clone());
+        let settings_repo = SettingsRepository::new(pool_arc);
     let initial_balance_str = settings_repo.get("nexos_initial_balance").await.ok().flatten();
     let initial_balance = initial_balance_str.and_then(|s| s.parse().ok()).unwrap_or(10.0); // Default $10
     
@@ -101,7 +104,8 @@ pub async fn get_nexos_summary(pool: State<'_, SqlitePool>) -> Result<NexosSumma
 
 #[tauri::command]
 pub async fn get_exos_status(pool: State<'_, SqlitePool>) -> Result<Vec<ExosStatusResponse>, String> {
-    let repo = ExosConsumptionRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = ExosConsumptionRepository::new(pool_arc);
     let statuses = repo.get_all().await.map_err(|e| e.to_string())?;
     
     Ok(statuses.into_iter().map(|s| ExosStatusResponse {
@@ -143,7 +147,8 @@ pub async fn record_nexos_consumption(
     pool: State<'_, SqlitePool>
 ) -> Result<(), String> {
     // Get rate for this model/provider
-    let rates_repo = NexosRatesRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let rates_repo = NexosRatesRepository::new(pool_arc);
     let rate = rates_repo.get(&request.provider_name, &request.model_name).await.map_err(|e| e.to_string())?;
     
     let (input_cost, output_cost) = if let Some(r) = rate {
@@ -168,7 +173,8 @@ pub async fn record_nexos_consumption(
         timestamp: chrono::Utc::now().timestamp_millis(),
     };
     
-    let repo = NexosConsumptionRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = NexosConsumptionRepository::new(pool_arc);
     repo.record(&consumption).await.map_err(|e| e.to_string())
 }
 
@@ -177,7 +183,8 @@ pub async fn refresh_exos_provider(
     provider_name: String,
     pool: State<'_, SqlitePool>
 ) -> Result<ExosStatusResponse, String> {
-    let provider_repo = crate::database::repositories::ProviderRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let provider_repo = crate::database::repositories::ProviderRepository::new(pool_arc);
     let provider = provider_repo.get_by_name(&provider_name).await.map_err(|e| e.to_string())?
         .ok_or_else(|| "Provider not found".to_string())?;
     
@@ -200,7 +207,8 @@ pub async fn refresh_exos_provider(
         error: error.clone(),
     };
     
-    let repo = ExosConsumptionRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = ExosConsumptionRepository::new(pool_arc);
     repo.upsert(&status).await.map_err(|e| e.to_string())?;
     
     Ok(ExosStatusResponse {
@@ -282,7 +290,8 @@ pub struct NexosRateResponse {
 
 #[tauri::command]
 pub async fn get_nexos_rates(pool: State<'_, SqlitePool>) -> Result<Vec<NexosRateResponse>, String> {
-    let repo = NexosRatesRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = NexosRatesRepository::new(pool_arc);
     let rates = repo.list().await.map_err(|e| e.to_string())?;
     
     Ok(rates.into_iter().map(|r| NexosRateResponse {
@@ -310,7 +319,8 @@ pub async fn set_nexos_rate(
     request: SetNexosRateRequest,
     pool: State<'_, SqlitePool>
 ) -> Result<NexosRateResponse, String> {
-    let repo = NexosRatesRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = NexosRatesRepository::new(pool_arc);
     let rate = DbNexosRate {
         id: Uuid::new_v4().to_string(),
         provider_name: request.provider_name,
@@ -330,12 +340,13 @@ pub async fn set_nexos_rate(
         input_cost_per_1k: rate.input_cost_per_1k,
         output_cost_per_1k: rate.output_cost_per_1k,
         currency: rate.currency,
-        updated_at: rate.update_at,
+        updated_at: rate.updated_at,
     })
 }
 
 #[tauri::command]
 pub async fn delete_nexos_rate(rate_id: String, pool: State<'_, SqlitePool>) -> Result<(), String> {
-    let repo = NexosRatesRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = NexosRatesRepository::new(pool_arc);
     repo.delete(&rate_id).await.map_err(|e| e.to_string())
 }
