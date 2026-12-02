@@ -9,8 +9,10 @@ use std::path::PathBuf;
 use std::process::Stdio;
 use tokio::process::Command;
 use tokio::io::{AsyncBufReadExt, BufReader, AsyncWriteExt};
+use std::sync::Arc;
+use futures::FutureExt;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, serde::Deserialize)]
 pub struct ProjectInfo {
     pub id: String,
     pub path: String,
@@ -37,6 +39,7 @@ impl From<DbRecentProject> for ProjectInfo {
 
 #[tauri::command]
 pub async fn open_project(path: String, pool: State<'_, SqlitePool>) -> Result<ProjectInfo, String> {
+    let pool_arc = Arc::new(pool.inner().clone());
     let path_buf = PathBuf::from(&path);
     let name = path_buf.file_name()
         .and_then(|n| n.to_str())
@@ -56,7 +59,7 @@ pub async fn open_project(path: String, pool: State<'_, SqlitePool>) -> Result<P
         last_opened_at: chrono::Utc::now().timestamp_millis(),
     };
     
-    let repo = RecentProjectRepository::new(pool.inner().clone());
+    let repo = RecentProjectRepository::new(pool_arc.clone());
     repo.add(&project).await.map_err(|e| e.to_string())?;
     
     Ok(project.into())
@@ -64,14 +67,16 @@ pub async fn open_project(path: String, pool: State<'_, SqlitePool>) -> Result<P
 
 #[tauri::command]
 pub async fn list_recent_projects(pool: State<'_, SqlitePool>) -> Result<Vec<ProjectInfo>, String> {
-    let repo = RecentProjectRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = RecentProjectRepository::new(pool_arc);
     let projects = repo.list(Some(20)).await.map_err(|e| e.to_string())?;
     Ok(projects.into_iter().map(|p| p.into()).collect())
 }
 
 #[tauri::command]
 pub async fn add_recent_project(project: ProjectInfo, pool: State<'_, SqlitePool>) -> Result<(), String> {
-    let repo = RecentProjectRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = RecentProjectRepository::new(pool_arc);
     let db_project = DbRecentProject {
         id: project.id,
         path: project.path,
@@ -86,7 +91,8 @@ pub async fn add_recent_project(project: ProjectInfo, pool: State<'_, SqlitePool
 
 #[tauri::command]
 pub async fn remove_recent_project(project_id: String, pool: State<'_, SqlitePool>) -> Result<(), String> {
-    let repo = RecentProjectRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = RecentProjectRepository::new(pool_arc);
     repo.remove(&project_id).await.map_err(|e| e.to_string())
 }
 
@@ -126,8 +132,8 @@ async fn build_file_tree(root: &PathBuf, current: &PathBuf) -> Result<Vec<FileTr
     
     // Sort: directories first, then files, alphabetically
     entries_vec.sort_by(|a, b| {
-        let a_dir = a.file_type().map(|t| t.is_dir()).unwrap_or(false);
-        let b_dir = b.file_type().map(|t| t.is_dir()).unwrap_or(false);
+        let a_dir = a.file_type().await.map(|t| t.is_dir()).unwrap_or(false);
+        let b_dir = b.file_type().await.map(|t| t.is_dir()).unwrap_or(false);
         match (a_dir, b_dir) {
             (true, false) => std::cmp::Ordering::Less,
             (false, true) => std::cmp::Ordering::Greater,

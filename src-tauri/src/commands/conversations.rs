@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use tauri::State;
 use sqlx::SqlitePool;
 use uuid::Uuid;
+use std::sync::Arc;
 
 #[derive(Debug, Deserialize)]
 pub struct CreateConversationRequest {
@@ -46,7 +47,8 @@ impl From<DbConversation> for ConversationResponse {
 
 #[tauri::command]
 pub async fn create_conversation(request: CreateConversationRequest, pool: State<'_, SqlitePool>) -> Result<ConversationResponse, String> {
-    let repo = ConversationRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = ConversationRepository::new(pool_arc);
     
     let conv = DbConversation {
         id: Uuid::new_v4().to_string(),
@@ -66,14 +68,16 @@ pub async fn create_conversation(request: CreateConversationRequest, pool: State
 
 #[tauri::command]
 pub async fn list_conversations(limit: Option<i64>, offset: Option<i64>, pool: State<'_, SqlitePool>) -> Result<Vec<ConversationResponse>, String> {
-    let repo = ConversationRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = ConversationRepository::new(pool_arc);
     let conversations = repo.list(limit, offset).await.map_err(|e| e.to_string())?;
     Ok(conversations.into_iter().map(|c| c.into()).collect())
 }
 
 #[tauri::command]
 pub async fn get_conversation(id: String, pool: State<'_, SqlitePool>) -> Result<ConversationResponse, String> {
-    let repo = ConversationRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = ConversationRepository::new(pool_arc);
     let conv = repo.get(&id).await.map_err(|e| e.to_string())?
         .ok_or_else(|| "Conversation not found".to_string())?;
     Ok(conv.into())
@@ -81,7 +85,8 @@ pub async fn get_conversation(id: String, pool: State<'_, SqlitePool>) -> Result
 
 #[tauri::command]
 pub async fn update_conversation(id: String, title: Option<String>, pool: State<'_, SqlitePool>) -> Result<ConversationResponse, String> {
-    let repo = ConversationRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = ConversationRepository::new(pool_arc);
     let mut conv = repo.get(&id).await.map_err(|e| e.to_string())?
         .ok_or_else(|| "Conversation not found".to_string())?;
     
@@ -96,6 +101,7 @@ pub async fn update_conversation(id: String, title: Option<String>, pool: State<
 
 #[tauri::command]
 pub async fn delete_conversation(id: String, pool: State<'_, SqlitePool>) -> Result<(), String> {
-    let repo = ConversationRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = ConversationRepository::new(pool_arc);
     repo.delete(&id).await.map_err(|e| e.to_string())
 }

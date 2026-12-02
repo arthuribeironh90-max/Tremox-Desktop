@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use tauri::State;
 use sqlx::SqlitePool;
 use uuid::Uuid;
+use std::sync::Arc;
 
 #[derive(Debug, Deserialize)]
 pub struct AddProviderRequest {
@@ -76,7 +77,8 @@ pub async fn add_provider(request: AddProviderRequest, pool: State<'_, SqlitePoo
         created_at: chrono::Utc::now().timestamp_millis(),
     };
     
-    let repo = ProviderRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = ProviderRepository::new(pool_arc.clone());
     repo.create(&db_provider).await.map_err(|e| e.to_string())?;
     
     // Fetch models
@@ -104,7 +106,8 @@ pub async fn add_provider(request: AddProviderRequest, pool: State<'_, SqlitePoo
 
 #[tauri::command]
 pub async fn remove_provider(provider_id: String, pool: State<'_, SqlitePool>) -> Result<(), String> {
-    let repo = ProviderRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = ProviderRepository::new(pool_arc.clone());
     let provider = repo.get(&provider_id).await.map_err(|e| e.to_string())?
         .ok_or_else(|| "Provider not found".to_string())?;
     
@@ -118,7 +121,8 @@ pub async fn remove_provider(provider_id: String, pool: State<'_, SqlitePool>) -
 
 #[tauri::command]
 pub async fn validate_provider(provider_id: String, pool: State<'_, SqlitePool>) -> Result<bool, String> {
-    let repo = ProviderRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = ProviderRepository::new(pool_arc.clone());
     let provider = repo.get(&provider_id).await.map_err(|e| e.to_string())?
         .ok_or_else(|| "Provider not found".to_string())?;
     
@@ -138,14 +142,17 @@ pub async fn validate_provider(provider_id: String, pool: State<'_, SqlitePool>)
     // Update last validated
     let mut updated = provider;
     updated.last_validated_at = Some(chrono::Utc::now().timestamp_millis());
-    repo.update(&updated).await.map_err(|e| e.to_string())?;
+    let pool_arc2 = Arc::new(pool.inner().clone());
+    let repo2 = ProviderRepository::new(pool_arc2);
+    repo2.update(&updated).await.map_err(|e| e.to_string())?;
     
     Ok(true)
 }
 
 #[tauri::command]
 pub async fn list_provider_models(provider_id: String, pool: State<'_, SqlitePool>) -> Result<Vec<ModelInfo>, String> {
-    let repo = ProviderRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = ProviderRepository::new(pool_arc.clone());
     let provider = repo.get(&provider_id).await.map_err(|e| e.to_string())?
         .ok_or_else(|| "Provider not found".to_string())?;
     
@@ -188,7 +195,8 @@ pub async fn list_provider_models(provider_id: String, pool: State<'_, SqlitePoo
 
 #[tauri::command]
 pub async fn list_active_providers(pool: State<'_, SqlitePool>) -> Result<Vec<ProviderInfo>, String> {
-    let repo = ProviderRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = ProviderRepository::new(pool_arc);
     let providers = repo.list_active().await.map_err(|e| e.to_string())?;
     
     Ok(providers.into_iter().map(|p| ProviderInfo {

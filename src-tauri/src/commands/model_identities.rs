@@ -5,6 +5,7 @@ use crate::database::repositories::DbModelIdentity;
 use serde::{Deserialize, Serialize};
 use tauri::State;
 use sqlx::SqlitePool;
+use std::sync::Arc;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ModelIdentityConfig {
@@ -23,8 +24,9 @@ pub struct ModelIdentityResponse {
 
 #[tauri::command]
 pub async fn get_model_identities(pool: State<'_, SqlitePool>) -> Result<ModelIdentityResponse, String> {
-    let repo = ModelIdentityRepository::new(pool.inner().clone());
-    let provider_repo = ProviderRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = ModelIdentityRepository::new(pool_arc.clone());
+    let provider_repo = ProviderRepository::new(pool_arc);
     
     let identities = repo.list_all().await.map_err(|e| e.to_string())?;
     
@@ -60,8 +62,9 @@ pub async fn set_model_identity(
     reasoning_level: String,
     pool: State<'_, SqlitePool>
 ) -> Result<(), String> {
-    let repo = ModelIdentityRepository::new(pool.inner().clone());
-    let provider_repo = ProviderRepository::new(pool.inner().clone());
+    let pool_arc = Arc::new(pool.inner().clone());
+    let repo = ModelIdentityRepository::new(pool_arc.clone());
+    let provider_repo = ProviderRepository::new(pool_arc);
     
     // Validate provider exists
     provider_repo.get(&provider_id).await.map_err(|e| e.to_string())?

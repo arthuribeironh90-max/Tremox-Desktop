@@ -10,6 +10,8 @@ use tauri::State;
 use sqlx::SqlitePool;
 use uuid::Uuid;
 use futures::StreamExt;
+use std::sync::Arc;
+use tauri::Emitter;
 
 #[derive(Debug, Deserialize)]
 pub struct SendMessageRequest {
@@ -39,7 +41,8 @@ pub async fn list_messages(
     offset: Option<i64>,
     pool: State<'_, SqlitePool>
 ) -> Result<Vec<DbMessage>, String> {
-    let repo = MessageRepository::new(pool.inner().clone());
+    let pool_arc = std::sync::Arc::new(pool.inner().clone());
+    let repo = MessageRepository::new(pool_arc);
     repo.list_by_conversation(&conversation_id, limit, offset).await.map_err(|e| e.to_string())
 }
 
@@ -49,18 +52,20 @@ pub async fn send_chat_message(
     pool: State<'_, SqlitePool>,
     app_handle: tauri::AppHandle
 ) -> Result<SendMessageResponse, String> {
+    let pool_arc = std::sync::Arc::new(pool.inner().clone());
+    
     // Get conversation
-    let conv_repo = ConversationRepository::new(pool.inner().clone());
+    let conv_repo = ConversationRepository::new(pool_arc.clone());
     let mut conversation = conv_repo.get(&request.conversation_id).await.map_err(|e| e.to_string())?
         .ok_or_else(|| "Conversation not found".to_string())?;
     
     // Get model identity config
-    let model_repo = crate::database::repositories::ModelIdentityRepository::new(pool.inner().clone());
+    let model_repo = crate::database::repositories::ModelIdentityRepository::new(pool_arc.clone());
     let model_identity = model_repo.get(&request.model_identity).await.map_err(|e| e.to_string())?
         .ok_or_else(|| "Model identity not configured".to_string())?;
     
     // Get provider
-    let provider_repo = crate::database::repositories::ProviderRepository::new(pool.inner().clone());
+    let provider_repo = crate::database::repositories::ProviderRepository::new(pool_arc.clone());
     let provider = provider_repo.get(&model_identity.provider_id).await.map_err(|e| e.to_string())?
         .ok_or_else(|| "Provider not found".to_string())?;
     
@@ -109,7 +114,7 @@ pub async fn send_chat_message(
         .map_err(|e| format!("Chat completion failed: {}", e))?;
     
     // Save assistant message
-    let msg_repo = MessageRepository::new(pool.inner().clone());
+    let msg_repo = MessageRepository::new(std::sync::Arc::new(pool.inner().clone()));
     let assistant_msg = DbMessage {
         id: Uuid::new_v4().to_string(),
         conversation_id: request.conversation_id.clone(),
@@ -120,7 +125,7 @@ pub async fn send_chat_message(
         provider_used: Some(provider.name.clone()),
         tokens_input: response.usage.as_ref().map(|u| u.prompt_tokens as i64),
         tokens_output: response.usage.as_ref().map(|u| u.completion_tokens as i64),
-        cost_nexos: None, // Will be calculated separately
+        cost_nexos: None,
         cost_exos_provider: None,
         cost_exos_amount: None,
         created_at: chrono::Utc::now().timestamp_millis(),
@@ -131,13 +136,19 @@ pub async fn send_chat_message(
     
     msg_repo.create(&assistant_msg).await.map_err(|e| e.to_string())?;
     
-    // Update conversation
-    conversation.increment_message_count(&assistant_msg.content[..assistant_msg.content.len().min(100)]).await?;
+    // Update conversation - just update the updated_at and message_count
+    let pool_arc = std::sync::Arc::new(pool.inner().clone());
+    let conv_repo = ConversationRepository::new(pool_arc);
+    conversation.updated_at = chrono::Utc::now().timestamp_millis();
+    conversation.message_count += 1;
+    conversation.last_message_preview = Some(assistant_msg.content[..assistant_msg.content.len().min(100)].to_string());
+    conversation.update(&conversation).await.map_err(|e| e.to_string())?;
     
     // Record Nexos consumption
     if let (Some(input), Some(output)) = (assistant_msg.tokens_input, assistant_msg.tokens_output) {
+        let pool_arc = std::sync::Arc::new(pool.inner().clone());
         let _ = record_nexos_consumption(
-            &pool.inner().clone(),
+            pool_arc,
             Some(request.conversation_id.clone()),
             Some(assistant_msg.id.clone()),
             &request.model_identity,
@@ -166,18 +177,20 @@ pub async fn stream_chat_message(
     pool: State<'_, SqlitePool>,
     app_handle: tauri::AppHandle
 ) -> Result<(), String> {
+    let pool_arc = std::sync::Arc::new(pool.inner().clone());
+    
     // Get conversation
-    let conv_repo = ConversationRepository::new(pool.inner().clone());
+    let conv_repo = ConversationRepository::new(std::sync::Arc::new(pool.inner().clone()));
     let mut conversation = conv_repo.get(&request.conversation_id).await.map_err(|e| e.to_string())?
         .ok_or_else(|| "Conversation not found".to_string())?;
     
     // Get model identity config
-    let model_repo = crate::database::repositories::ModelIdentityRepository::new(pool.inner().clone());
+    let model_repo = crate::database::repositories::ModelIdentityRepository::new(std::sync::Arc::new(pool.inner().clone()));
     let model_identity = model_repo.get(&request.model_identity).await.map_err(|e| e.to_string())?
         .ok_or_else(|| "Model identity not configured".to_string())?;
     
     // Get provider
-    let provider_repo = crate::database::repositories::ProviderRepository::new(pool.inner().clone());
+    let provider_repo = crate::database::repositories::ProviderRepository::new(std::sync::Arc::new(pool.inner().clone()));
     let provider = provider_repo.get(&model_identity.provider_id).await.map_err(|e| e.to_string())?
         .ok_or_else(|| "Provider not found".to_string())?;
     
@@ -222,7 +235,7 @@ pub async fn stream_chat_message(
         .ok_or_else(|| "Provider adapter not found".to_string())?;
     
     // Create streaming message placeholder
-    let msg_repo = MessageRepository::new(pool.inner().clone());
+    let msg_repo = MessageRepository::new(std::sync::Arc::new(pool.inner().clone()));
     let streaming_msg_id = Uuid::new_v4().to_string();
     let streaming_msg = DbMessage {
         id: streaming_msg_id.clone(),
@@ -271,13 +284,13 @@ pub async fn stream_chat_message(
                     }
                     
                     // Emit chunk to frontend
-                    let _ = app_handle.emit("chat_chunk", serde_json::json!({
+                    app_handle.emit("chat_chunk", serde_json::json!({
                         "conversation_id": request.conversation_id,
                         "message_id": streaming_msg_id,
                         "delta": choice.delta.content,
                         "reasoning_delta": choice.delta.reasoning,
                         "finish_reason": choice.finish_reason.as_ref().map(|r| format!("{:?}", r).to_lowercase()),
-                    }));
+                    })).ok();
                 }
                 
                 if let Some(usage) = &chunk.usage {
@@ -286,10 +299,10 @@ pub async fn stream_chat_message(
                 }
             }
             Err(e) => {
-                let _ = app_handle.emit("chat_error", serde_json::json!({
+                app_handle.emit("chat_error", serde_json::json!({
                     "conversation_id": request.conversation_id,
                     "error": e.to_string(),
-                }));
+                })).ok();
                 break;
             }
         }
@@ -305,15 +318,21 @@ pub async fn stream_chat_message(
     final_msg.tokens_output = Some(total_output_tokens as i64);
     final_msg.is_streaming = 0;
     
+    let msg_repo = MessageRepository::new(std::sync::Arc::new(pool.inner().clone()));
     msg_repo.update(&final_msg).await.map_err(|e| e.to_string())?;
     
     // Update conversation
-    conversation.increment_message_count(&final_msg.content[..final_msg.content.len().min(100)]).await?;
+    let pool_arc = std::sync::Arc::new(pool.inner().clone());
+    let conv_repo = ConversationRepository::new(std::sync::Arc::new(pool.inner().clone()));
+    conversation.updated_at = chrono::Utc::now().timestamp_millis();
+    conversation.message_count += 1;
+    conversation.last_message_preview = Some(final_msg.content[..final_msg.content.len().min(100)].to_string());
+    conversation.update(&conversation).await.map_err(|e| e.to_string())?;
     
     // Record consumption
     if total_input_tokens > 0 || total_output_tokens > 0 {
         let _ = record_nexos_consumption(
-            &pool.inner().clone(),
+            std::sync::Arc::new(pool.inner().clone()),
             Some(request.conversation_id),
             Some(streaming_msg_id),
             &request.model_identity,
@@ -325,10 +344,10 @@ pub async fn stream_chat_message(
     }
     
     // Emit stream end
-    let _ = app_handle.emit("chat_stream_end", serde_json::json!({
+    app_handle.emit("chat_stream_end", serde_json::json!({
         "conversation_id": request.conversation_id,
         "finish_reason": final_finish_reason,
-    }));
+    })).ok();
     
     Ok(())
 }
@@ -339,7 +358,7 @@ pub async fn cancel_generation(
     pool: State<'_, SqlitePool>
 ) -> Result<(), String> {
     // Find streaming message and mark as cancelled
-    let msg_repo = MessageRepository::new(pool.inner().clone());
+    let msg_repo = MessageRepository::new(std::sync::Arc::new(pool.inner().clone()));
     let messages = msg_repo.list_by_conversation(&conversation_id, Some(10), None).await.map_err(|e| e.to_string())?;
     
     for msg in messages.iter().rev() {
