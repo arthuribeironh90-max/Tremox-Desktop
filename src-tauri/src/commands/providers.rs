@@ -91,7 +91,7 @@ pub async fn add_provider(request: AddProviderRequest, pool: State<'_, SqlitePoo
     repo.update(&updated).await.map_err(|e| e.to_string())?;
     
     Ok(AddProviderResponse {
-        provider_id,
+        provider_id: provider_id.clone(),
         provider: ProviderInfo {
             id: provider_id,
             name: request.name,
@@ -199,15 +199,18 @@ pub async fn list_active_providers(pool: State<'_, SqlitePool>) -> Result<Vec<Pr
     let repo = ProviderRepository::new(pool_arc);
     let providers = repo.list_active().await.map_err(|e| e.to_string())?;
     
-    Ok(providers.into_iter().map(|p| ProviderInfo {
-        id: p.id,
-        name: p.name,
-        display_name: p.display_name,
-        description: format!("{} provider", p.display_name),
-        base_url: p.base_url,
-        is_active: p.is_active == 1,
-        models_count: p.models_cache.as_ref().map(|c| {
-            serde_json::from_str::<Vec<crate::providers::ModelInfo>>(c).unwrap_or_default().len()
-        }).unwrap_or(0),
+    Ok(providers.into_iter().map(|p| {
+        let display_name = p.display_name.clone();
+        ProviderInfo {
+            id: p.id,
+            name: p.name,
+            display_name: display_name.clone(),
+            description: format!("{} provider", display_name),
+            base_url: p.base_url,
+            is_active: p.is_active == 1,
+            models_count: p.models_cache.as_ref().map(|c| {
+                serde_json::from_str::<Vec<crate::providers::ModelInfo>>(c).unwrap_or_default().len()
+            }).unwrap_or(0),
+        }
     }).collect())
 }

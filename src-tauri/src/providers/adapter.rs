@@ -97,6 +97,17 @@ pub enum MessageRole {
     Tool,
 }
 
+impl std::fmt::Display for MessageRole {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::User => write!(f, "user"),
+            Self::Assistant => write!(f, "assistant"),
+            Self::System => write!(f, "system"),
+            Self::Tool => write!(f, "tool"),
+        }
+    }
+}
+
 /// Tool definition
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Tool {
@@ -169,7 +180,7 @@ pub struct Usage {
 }
 
 /// Streaming chunk
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ChatChunk {
     pub id: String,
     pub model: String,
@@ -190,6 +201,50 @@ pub struct ChatDelta {
     pub content: Option<String>,
     pub reasoning: Option<String>,
     pub tool_calls: Option<Vec<ToolCall>>,
+}
+
+/// Provider name enum
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum ProviderName {
+    OpenAI,
+    Anthropic,
+    Gemini,
+    Nim,
+    OpenRouter,
+    Groq,
+    Cloudflare,
+}
+
+impl std::str::FromStr for ProviderName {
+    type Err = anyhow::Error;
+    
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.to_lowercase().as_str() {
+            "openai" => Ok(Self::OpenAI),
+            "anthropic" => Ok(Self::Anthropic),
+            "gemini" => Ok(Self::Gemini),
+            "nim" => Ok(Self::Nim),
+            "openrouter" => Ok(Self::OpenRouter),
+            "groq" => Ok(Self::Groq),
+            "cloudflare" => Ok(Self::Cloudflare),
+            _ => Err(anyhow::anyhow!("Unknown provider: {}", s)),
+        }
+    }
+}
+
+impl std::fmt::Display for ProviderName {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::OpenAI => write!(f, "openai"),
+            Self::Anthropic => write!(f, "anthropic"),
+            Self::Gemini => write!(f, "gemini"),
+            Self::Nim => write!(f, "nim"),
+            Self::OpenRouter => write!(f, "openrouter"),
+            Self::Groq => write!(f, "groq"),
+            Self::Cloudflare => write!(f, "cloudflare"),
+        }
+    }
 }
 
 /// Provider trait

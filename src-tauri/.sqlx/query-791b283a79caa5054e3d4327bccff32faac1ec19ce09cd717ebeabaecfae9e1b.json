@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE conversations SET message_count = message_count + 1, updated_at = ?, last_message_preview = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "791b283a79caa5054e3d4327bccff32faac1ec19ce09cd717ebeabaecfae9e1b"
+}

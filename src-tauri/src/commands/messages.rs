@@ -2,7 +2,7 @@
 
 use crate::database::{get_pool, repositories::{MessageRepository, ConversationRepository}};
 use crate::database::repositories::DbMessage;
-use crate::providers::{init_registry, ChatRequest, ChatResponse, ChatChunk, ReasoningLevel, MessageRole};
+use crate::providers::{init_registry, ChatRequest, ChatResponse, ChatChunk, ChatMessage, ReasoningLevel, MessageRole};
 use crate::security;
 use crate::consumption::record_nexos_consumption;
 use serde::{Deserialize, Serialize};
@@ -75,7 +75,7 @@ pub async fn send_chat_message(
         .ok_or_else(|| "API key not found in credential manager".to_string())?;
     
     // Build chat request
-    let user_message = crate::providers::ChatMessage {
+    let user_message = ChatMessage {
         role: MessageRole::User,
         content: request.message,
         name: None,
@@ -160,7 +160,7 @@ pub async fn send_chat_message(
     
     Ok(SendMessageResponse {
         id: assistant_msg.id,
-        content: response.choices[0].message.content,
+        content: response.choices[0].message.content.clone(),
         reasoning: None,
         model_used: response.model,
         provider_used: provider.name,
@@ -177,6 +177,7 @@ pub async fn stream_chat_message(
     app_handle: tauri::AppHandle
 ) -> Result<(), String> {
     let pool_arc = std::sync::Arc::new(pool.inner().clone());
+    let conversation_id = request.conversation_id.clone();
     
     // Get conversation
     let conv_repo = ConversationRepository::new(std::sync::Arc::new(pool.inner().clone()));
@@ -199,7 +200,7 @@ pub async fn stream_chat_message(
         .ok_or_else(|| "API key not found".to_string())?;
     
     // Build chat request
-    let user_message = crate::providers::ChatMessage {
+    let user_message = ChatMessage {
         role: MessageRole::User,
         content: request.message,
         name: None,
@@ -265,7 +266,7 @@ pub async fn stream_chat_message(
     let mut accumulated_reasoning = String::new();
     let mut total_input_tokens = 0u32;
     let mut total_output_tokens = 0u32;
-    let mut final_finish_reason = "stop";
+    let mut final_finish_reason = String::from("stop");
     
     let mut stream = std::pin::pin!(stream);
     while let Some(chunk_result) = stream.next().await {
@@ -279,12 +280,12 @@ pub async fn stream_chat_message(
                         accumulated_reasoning.push_str(reasoning);
                     }
                     if let Some(reason) = &choice.finish_reason {
-                        final_finish_reason = &format!("{:?}", reason).to_lowercase();
+                        final_finish_reason = format!("{:?}", reason).to_lowercase();
                     }
                     
                     // Emit chunk to frontend
                     app_handle.emit("chat_chunk", serde_json::json!({
-                        "conversation_id": request.conversation_id,
+                        "conversation_id": conversation_id,
                         "message_id": streaming_msg_id,
                         "delta": choice.delta.content,
                         "reasoning_delta": choice.delta.reasoning,
@@ -299,7 +300,7 @@ pub async fn stream_chat_message(
             }
             Err(e) => {
                 app_handle.emit("chat_error", serde_json::json!({
-                    "conversation_id": request.conversation_id,
+                    "conversation_id": conversation_id,
                     "error": e.to_string(),
                 })).ok();
                 break;
@@ -344,7 +345,7 @@ pub async fn stream_chat_message(
     
     // Emit stream end
     app_handle.emit("chat_stream_end", serde_json::json!({
-        "conversation_id": request.conversation_id,
+        "conversation_id": conversation_id,
         "finish_reason": final_finish_reason,
     })).ok();
     

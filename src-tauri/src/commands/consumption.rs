@@ -9,6 +9,7 @@ use tauri::State;
 use sqlx::{SqlitePool, Pool, Sqlite};
 use uuid::Uuid;
 use std::sync::Arc;
+use std::collections::HashMap;
 
 #[derive(Debug, Serialize)]
 pub struct NexosSummaryResponse {
@@ -66,7 +67,7 @@ pub async fn get_nexos_summary(pool: State<'_, SqlitePool>) -> Result<NexosSumma
         total_spent += c.cost;
         
         let model_key = format!("{} ({})", c.model_name, c.provider_name);
-        by_model.entry(model_key).or_insert(ModelUsage { spent: 0.0, tokens: 0, calls: 0 });
+        by_model.entry(model_key.clone()).or_insert(ModelUsage { spent: 0.0, tokens: 0, calls: 0 });
         if let Some(m) = by_model.get_mut(&model_key) {
             m.spent += c.cost;
             m.tokens += (c.tokens_input + c.tokens_output) as u64;

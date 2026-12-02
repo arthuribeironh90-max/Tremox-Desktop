@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            UPDATE conversations \n            SET title = ?, model_identity = ?, reasoning_level = ?, project_path = ?, \n                updated_at = ?, message_count = ?, last_message_preview = ?\n            WHERE id = ?\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "c3df9036f1b158e90abef6f89b4f5ec84861264ddecf5cd4088bbf6e9f3663e2"
+}

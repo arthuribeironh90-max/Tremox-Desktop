@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            INSERT INTO nexos_consumption (id, conversation_id, message_id, model_identity, model_name, \n                                           provider_name, tokens_input, tokens_output, cost, timestamp)\n            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 10
+    },
+    "nullable": []
+  },
+  "hash": "b68d822790ccdfc031ff32e7b976552d20d3449833da3089c190b0bf9759cef6"
+}

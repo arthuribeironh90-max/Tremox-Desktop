@@ -224,9 +224,10 @@ impl ConversationRepository {
     }
 
     pub async fn increment_message_count(&self, id: &str, preview: &str) -> Result<()> {
+        let now = chrono::Utc::now().timestamp_millis();
         sqlx::query!(
             "UPDATE conversations SET message_count = message_count + 1, updated_at = ?, last_message_preview = ? WHERE id = ?",
-            chrono::Utc::now().timestamp_millis(),
+            now,
             preview,
             id
         )
@@ -752,6 +753,7 @@ impl SettingsRepository {
     }
 
     pub async fn set(&self, key: &str, value: &str) -> Result<()> {
+        let now = chrono::Utc::now().timestamp_millis();
         sqlx::query!(
             r#"
             INSERT INTO settings (key, value, updated_at)
@@ -762,7 +764,7 @@ impl SettingsRepository {
             "#,
             key,
             value,
-            chrono::Utc::now().timestamp_millis()
+            now
         )
         .execute(&*self.pool)
         .await?;
@@ -779,6 +781,7 @@ impl SettingsRepository {
     pub async fn set_all(&self, settings: Vec<(&str, &str)>) -> Result<()> {
         let mut tx = self.pool.begin().await?;
         for (key, value) in settings {
+            let now = chrono::Utc::now().timestamp_millis();
             sqlx::query!(
                 r#"
                 INSERT INTO settings (key, value, updated_at)
@@ -789,7 +792,7 @@ impl SettingsRepository {
                 "#,
                 key,
                 value,
-                chrono::Utc::now().timestamp_millis()
+                now
             )
             .execute(&mut *tx)
             .await?;

@@ -7,15 +7,6 @@ use tauri::State;
 use sqlx::SqlitePool;
 use std::sync::Arc;
 
-//! Settings commands
-
-use crate::database::{get_pool, repositories::SettingsRepository};
-use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
-use tauri::State;
-use sqlx::SqlitePool;
-use std::sync::Arc;
-
 #[derive(Debug, Serialize, Deserialize)]
 pub struct SettingsResponse {
     pub settings: HashMap<String, String>,

@@ -2,9 +2,10 @@
 
 use super::adapter::*;
 use anyhow::Result;
+use async_trait::async_trait;
 use reqwest::Client;
 use serde_json::{json, Value};
-use futures::Stream;
+use futures::{Stream, StreamExt, stream};
 
 pub struct CloudflareProvider {
     client: Client,
@@ -119,7 +120,7 @@ impl AiProvider for CloudflareProvider {
         self.parse_response(&data)
     }
     
-    async fn chat_completion_stream(&self, request: ChatRequest, api_key: &str, base_url: Option<&str>) -> Result<Box<dyn Stream<Item = Result<ChatChunk>> + Send + Unpin>> {
+    async fn chat_completion_stream(&self, request: ChatRequest, api_key: &str, base_url: Option<&str>) -> Result<Box<dyn futures::Stream<Item = Result<ChatChunk>> + Send + Unpin>> {
         let account_id = std::env::var("CLOUDFLARE_ACCOUNT_ID").ok();
         let base = base_url.unwrap_or(self.default_base_url());
         let url = format!("{}/accounts/{}/ai/run/{}", base, account_id.unwrap_or_default(), request.model);
@@ -135,17 +136,32 @@ impl AiProvider for CloudflareProvider {
             .send()
             .await?;
         
-        let stream = resp.bytes_stream();
-        let stream = stream
-            .map(move |chunk_result| {
-                let chunk = chunk_result?;
-                let text = String::from_utf8_lossy(chunk.as_ref());
-                parse_sse_stream(&text)
-            })
-            .filter_map(|r| async move { r.transpose() })
-            .flatten();
+        let byte_stream = resp.bytes_stream();
+        let (tx, rx) = futures::channel::mpsc::unbounded();
         
-        Ok(Box::new(stream))
+        tokio::spawn(async move {
+            let mut byte_stream = byte_stream;
+            while let Some(chunk_result) = byte_stream.next().await {
+                match chunk_result {
+                    Ok(chunk) => {
+                        let text = String::from_utf8_lossy(&chunk);
+                        for line in text.lines() {
+                            if let Ok(Some(chunk)) = CloudflareProvider::new().parse_chunk(line) {
+                                if tx.unbounded_send(Ok(chunk)).is_err() {
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        let _ = tx.unbounded_send(Err(anyhow::anyhow!("Stream error: {}", e)));
+                        return;
+                    }
+                }
+            }
+        });
+        
+        Ok(Box::new(futures::stream::StreamExt::boxed(rx)))
     }
     
     fn supports_reasoning(&self, _model: &str, level: ReasoningLevel) -> bool {

@@ -1,0 +1,68 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT * FROM conversations WHERE id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text"
+      },
+      {
+        "name": "title",
+        "ordinal": 1,
+        "type_info": "Text"
+      },
+      {
+        "name": "model_identity",
+        "ordinal": 2,
+        "type_info": "Text"
+      },
+      {
+        "name": "reasoning_level",
+        "ordinal": 3,
+        "type_info": "Text"
+      },
+      {
+        "name": "project_path",
+        "ordinal": 4,
+        "type_info": "Text"
+      },
+      {
+        "name": "created_at",
+        "ordinal": 5,
+        "type_info": "Integer"
+      },
+      {
+        "name": "updated_at",
+        "ordinal": 6,
+        "type_info": "Integer"
+      },
+      {
+        "name": "message_count",
+        "ordinal": 7,
+        "type_info": "Integer"
+      },
+      {
+        "name": "last_message_preview",
+        "ordinal": 8,
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "eb900503dfb646979c0061272b807a1c1ad46b959a77a0babed8d70fe0f3e087"
+}

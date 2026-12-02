@@ -11,8 +11,9 @@ pub mod cloudflare;
 
 use adapter::{AiProvider, ProviderRegistry};
 use anyhow::Result;
+use async_trait::async_trait;
 
-pub use adapter::{ModelInfo, ChatRequest, ChatResponse, ChatChunk, ReasoningLevel, ToolCall};
+pub use adapter::{ModelInfo, ChatRequest, ChatResponse, ChatChunk, ChatMessage, ReasoningLevel, ToolCall, MessageRole, ProviderName, Tool, ToolChoice, ToolFunction};
 pub use openai::OpenAIProvider;
 pub use anthropic::AnthropicProvider;
 pub use gemini::GeminiProvider;

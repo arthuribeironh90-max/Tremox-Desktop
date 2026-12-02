@@ -1,0 +1,44 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT * FROM model_identities",
+  "describe": {
+    "columns": [
+      {
+        "name": "identity",
+        "ordinal": 0,
+        "type_info": "Text"
+      },
+      {
+        "name": "provider_id",
+        "ordinal": 1,
+        "type_info": "Text"
+      },
+      {
+        "name": "model_id",
+        "ordinal": 2,
+        "type_info": "Text"
+      },
+      {
+        "name": "reasoning_level",
+        "ordinal": 3,
+        "type_info": "Text"
+      },
+      {
+        "name": "updated_at",
+        "ordinal": 4,
+        "type_info": "Integer"
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "c1ee27ec71f1743c82ed4244ca272c44593ce5c0e5da4e9c4528c74c03f01bd2"
+}

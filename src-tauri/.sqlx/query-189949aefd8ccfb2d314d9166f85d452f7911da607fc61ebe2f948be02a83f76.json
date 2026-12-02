@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            INSERT INTO messages (id, conversation_id, role, content, reasoning, model_used, provider_used, \n                                  tokens_input, tokens_output, cost_nexos, cost_exos_provider, cost_exos_amount,\n                                  created_at, is_streaming, tool_calls, tool_call_id)\n            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 16
+    },
+    "nullable": []
+  },
+  "hash": "189949aefd8ccfb2d314d9166f85d452f7911da607fc61ebe2f948be02a83f76"
+}

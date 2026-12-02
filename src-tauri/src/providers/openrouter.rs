@@ -3,6 +3,8 @@
 use super::adapter::*;
 use super::openai::OpenAIProvider;
 use anyhow::Result;
+use async_trait::async_trait;
+use futures::{Stream, StreamExt, stream};
 use reqwest::header::{HeaderMap, HeaderValue};
 
 pub struct OpenRouterProvider {
@@ -73,7 +75,8 @@ impl AiProvider for OpenRouterProvider {
         let resp = client.get(&url).headers(headers).send().await?;
         
         let data: serde_json::Value = resp.json().await?;
-        let models = data["data"].as_array().unwrap_or(&vec![]);
+        let empty_vec = vec![];
+        let models = data["data"].as_array().unwrap_or(&empty_vec);
         
         let mut result = Vec::new();
         for model in models {
@@ -93,12 +96,13 @@ impl AiProvider for OpenRouterProvider {
                 display_name: format!("OpenRouter {}", model["name"].as_str().unwrap_or(id)),
                 description: model["description"].as_str().map(|s| s.to_string()),
                 context_window: model["context_length"].as_u64().unwrap_or(4096) as u32,
-                max_output_tokens: model["top_provider"].as_ref()
-                    .and_then(|p| p["max_completion_tokens"].as_u64())
+                max_output_tokens: model.get("top_provider")
+                    .and_then(|p| p.get("max_completion_tokens"))
+                    .and_then(|v| v.as_u64())
                     .unwrap_or(4096) as u32,
                 supports_reasoning,
                 reasoning_levels,
-                pricing: model["pricing"].as_ref().map(|p| ModelPricing {
+                pricing: model.get("pricing").map(|p| ModelPricing {
                     input_per_1k: p["prompt"].as_str().unwrap_or("0").parse().unwrap_or(0.0),
                     output_per_1k: p["completion"].as_str().unwrap_or("0").parse().unwrap_or(0.0),
                     currency: "USD".to_string(),
@@ -144,17 +148,32 @@ impl AiProvider for OpenRouterProvider {
         let client = reqwest::Client::new();
         let resp = client.post(&url).headers(headers).json(&body).send().await?;
         
-        let stream = resp.bytes_stream();
-        let stream = stream
-            .map(move |chunk| {
-                let chunk = chunk?;
-                let text = String::from_utf8_lossy(&chunk);
-                parse_sse_stream(&text)
-            })
-            .filter_map(|r| async move { r.transpose() })
-            .flatten();
+        let byte_stream = resp.bytes_stream();
+        let (tx, rx) = futures::channel::mpsc::unbounded();
         
-        Ok(Box::new(stream))
+        tokio::spawn(async move {
+            let mut byte_stream = byte_stream;
+            while let Some(chunk_result) = byte_stream.next().await {
+                match chunk_result {
+                    Ok(chunk) => {
+                        let text = String::from_utf8_lossy(&chunk);
+                        for line in text.lines() {
+                            if let Ok(Some(chunk)) = OpenAIProvider::new().parse_chunk(line) {
+                                if tx.unbounded_send(Ok(chunk)).is_err() {
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        let _ = tx.unbounded_send(Err(anyhow::anyhow!("Stream error: {}", e)));
+                        return;
+                    }
+                }
+            }
+        });
+        
+        Ok(Box::new(futures::stream::StreamExt::boxed(rx)))
     }
     
     fn supports_reasoning(&self, model: &str, level: ReasoningLevel) -> bool {

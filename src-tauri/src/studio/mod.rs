@@ -1,8 +1,4 @@
-//! Studio module - file operations, terminal, agent
-
-pub mod file_ops;
-pub mod terminal;
-pub mod agent;
+//! Studio module - core project operations
 
 use anyhow::Result;
 use std::path::PathBuf;

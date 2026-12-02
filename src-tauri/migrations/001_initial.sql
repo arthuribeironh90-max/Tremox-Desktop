@@ -1,9 +1,6 @@
 -- Tremox Desktop - Initial Database Schema
 -- Version 1: Core tables for conversations, providers, settings, studio, consumption
 
-PRAGMA foreign_keys = ON;
-PRAGMA journal_mode = WAL;
-
 -- ============================================
 -- CONVERSAS
 -- ============================================
@@ -29,7 +26,7 @@ CREATE INDEX idx_conversations_project_path ON conversations(project_path);
 
 CREATE TABLE messages (
     id TEXT PRIMARY KEY NOT NULL,
-    conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    conversation_id TEXT NOT NULL,
     role TEXT NOT NULL CHECK (role IN ('user', 'assistant', 'system', 'tool')),
     content TEXT NOT NULL,
     reasoning TEXT,
@@ -43,7 +40,8 @@ CREATE TABLE messages (
     created_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now') * 1000),
     is_streaming INTEGER NOT NULL DEFAULT 0,
     tool_calls TEXT, -- JSON
-    tool_call_id TEXT
+    tool_call_id TEXT,
+    FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE
 );
 
 CREATE INDEX idx_messages_conversation_id ON messages(conversation_id, created_at);
@@ -83,10 +81,11 @@ CREATE INDEX idx_providers_name ON providers(name);
 
 CREATE TABLE model_identities (
     identity TEXT PRIMARY KEY NOT NULL CHECK (identity IN ('vex', 'modus', 'nyx')),
-    provider_id TEXT NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
+    provider_id TEXT NOT NULL,
     model_id TEXT NOT NULL,
     reasoning_level TEXT NOT NULL CHECK (reasoning_level IN ('flash', 'light', 'deep', 'ultra', 'studiomax')),
-    updated_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now') * 1000)
+    updated_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now') * 1000),
+    FOREIGN KEY (provider_id) REFERENCES providers(id) ON DELETE CASCADE
 );
 
 -- ============================================
@@ -111,15 +110,17 @@ CREATE INDEX idx_recent_projects_last_opened ON recent_projects(last_opened_at D
 
 CREATE TABLE nexos_consumption (
     id TEXT PRIMARY KEY NOT NULL,
-    conversation_id TEXT REFERENCES conversations(id) ON DELETE SET NULL,
-    message_id TEXT REFERENCES messages(id) ON DELETE SET NULL,
+    conversation_id TEXT,
+    message_id TEXT,
     model_identity TEXT NOT NULL CHECK (model_identity IN ('vex', 'modus', 'nyx')),
     model_name TEXT NOT NULL,
     provider_name TEXT NOT NULL,
     tokens_input INTEGER NOT NULL,
     tokens_output INTEGER NOT NULL,
     cost REAL NOT NULL,
-    timestamp INTEGER NOT NULL DEFAULT (strftime('%s', 'now') * 1000)
+    timestamp INTEGER NOT NULL DEFAULT (strftime('%s', 'now') * 1000),
+    FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE SET NULL,
+    FOREIGN KEY (message_id) REFERENCES messages(id) ON DELETE SET NULL
 );
 
 CREATE INDEX idx_nexos_consumption_timestamp ON nexos_consumption(timestamp DESC);
@@ -199,6 +200,10 @@ FROM nexos_consumption
 GROUP BY model_identity, model_name, provider_name;
 
 CREATE VIEW exos_latest AS
-SELECT DISTINCT ON (provider_name) *
-FROM exos_consumption
-ORDER BY provider_name, last_checked_at DESC;
+SELECT e1.*
+FROM exos_consumption e1
+WHERE e1.last_checked_at = (
+    SELECT MAX(e2.last_checked_at)
+    FROM exos_consumption e2
+    WHERE e2.provider_name = e1.provider_name
+);

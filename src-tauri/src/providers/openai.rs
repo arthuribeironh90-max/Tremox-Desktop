@@ -2,10 +2,11 @@
 
 use super::adapter::*;
 use anyhow::Result;
+use async_trait::async_trait;
 use reqwest::Client;
 use serde_json::{json, Value};
 use std::sync::Arc;
-use futures::Stream;
+use futures::{Stream, StreamExt, stream};
 
 pub struct OpenAIProvider {
     client: Client,
@@ -71,7 +72,8 @@ impl AiProvider for OpenAIProvider {
             .await?;
         
         let data: Value = resp.json().await?;
-        let models = data["data"].as_array().unwrap_or(&vec![]);
+        let empty_vec = vec![];
+        let models = data["data"].as_array().unwrap_or(&empty_vec);
         
         let mut result = Vec::new();
         for model in models {
@@ -124,7 +126,7 @@ impl AiProvider for OpenAIProvider {
         self.parse_response(&data)
     }
     
-    async fn chat_completion_stream(&self, request: ChatRequest, api_key: &str, base_url: Option<&str>) -> Result<Box<dyn Stream<Item = Result<ChatChunk>> + Send + Unpin>> {
+    async fn chat_completion_stream(&self, request: ChatRequest, api_key: &str, base_url: Option<&str>) -> Result<Box<dyn futures::Stream<Item = Result<ChatChunk>> + Send + Unpin>> {
         let url = format!("{}/chat/completions", base_url.unwrap_or(self.default_base_url()));
         let body = self.build_request(request, api_key)?;
         
@@ -135,17 +137,32 @@ impl AiProvider for OpenAIProvider {
             .send()
             .await?;
         
-        let stream = resp.bytes_stream();
-        let stream = stream
-            .map(move |chunk| {
-                let chunk = chunk?;
-                let text = String::from_utf8_lossy(&chunk);
-                parse_sse_stream(&text)
-            })
-            .filter_map(|r| async move { r.transpose() })
-            .flatten();
+        let byte_stream = resp.bytes_stream();
+        let (tx, rx) = futures::channel::mpsc::unbounded();
         
-        Ok(Box::new(stream))
+        tokio::spawn(async move {
+            let mut byte_stream = byte_stream;
+            while let Some(chunk_result) = byte_stream.next().await {
+                match chunk_result {
+                    Ok(chunk) => {
+                        let text = String::from_utf8_lossy(&chunk);
+                        for line in text.lines() {
+                            if let Ok(Some(chunk)) = OpenAIProvider::new().parse_chunk(line) {
+                                if tx.unbounded_send(Ok(chunk)).is_err() {
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        let _ = tx.unbounded_send(Err(anyhow::anyhow!("Stream error: {}", e)));
+                        return;
+                    }
+                }
+            }
+        });
+        
+        Ok(Box::new(futures::stream::StreamExt::boxed(rx)))
     }
     
     fn supports_reasoning(&self, model: &str, level: ReasoningLevel) -> bool {
@@ -193,7 +210,12 @@ impl AiProvider for OpenAIProvider {
         if let Some(system) = request.system_prompt {
             // Prepend system message
             let mut msgs = vec![json!({"role": "system", "content": system})];
-            msgs.extend(request.messages);
+            for msg in request.messages {
+                msgs.push(json!({
+                    "role": msg.role.to_string().to_lowercase(),
+                    "content": msg.content,
+                }));
+            }
             body["messages"] = json!(msgs);
         }
         
@@ -274,7 +296,7 @@ impl AiProvider for OpenAIProvider {
                             }).collect()
                         }),
                     },
-                    finish_reason: choice["finish_reason"].as_str().and_then(|s| parse_finish_reason(Some(s))),
+                    finish_reason: choice["finish_reason"].as_str().and_then(|s| Some(parse_finish_reason(Some(s)))),
                 }],
                 usage: None,
             }));

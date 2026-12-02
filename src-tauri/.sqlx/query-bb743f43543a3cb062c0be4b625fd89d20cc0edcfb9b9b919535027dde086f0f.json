@@ -1,0 +1,68 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT * FROM exos_consumption ORDER BY provider_name",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text"
+      },
+      {
+        "name": "provider_name",
+        "ordinal": 1,
+        "type_info": "Text"
+      },
+      {
+        "name": "balance_available",
+        "ordinal": 2,
+        "type_info": "Float"
+      },
+      {
+        "name": "balance_used",
+        "ordinal": 3,
+        "type_info": "Float"
+      },
+      {
+        "name": "limit_total",
+        "ordinal": 4,
+        "type_info": "Float"
+      },
+      {
+        "name": "percentage_used",
+        "ordinal": 5,
+        "type_info": "Float"
+      },
+      {
+        "name": "last_checked_at",
+        "ordinal": 6,
+        "type_info": "Integer"
+      },
+      {
+        "name": "raw_response",
+        "ordinal": 7,
+        "type_info": "Text"
+      },
+      {
+        "name": "error",
+        "ordinal": 8,
+        "type_info": "Text"
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "bb743f43543a3cb062c0be4b625fd89d20cc0edcfb9b9b919535027dde086f0f"
+}

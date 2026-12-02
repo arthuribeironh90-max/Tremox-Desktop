@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM recent_projects WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "61021b4cf1a7e317828cdb45ffab8c9ddd15931b40b4135c0e5502928048b9cf"
+}

@@ -26,9 +26,9 @@ pub fn store_credential(name: &str, secret: &str) -> Result<()> {
     get_credential_manager()?;
     
     let target_name = format!("{}{}", CRED_PREFIX, name);
-    let target_name_wide = to_wide(&target_name);
-    let user_name_wide = to_wide("api_key");
-    let secret_wide = to_wide(secret);
+    let mut target_name_wide = to_wide(&target_name);
+    let mut user_name_wide = to_wide("api_key");
+    let mut secret_wide = to_wide(secret);
     
     let credential = CREDENTIALW {
         Type: CRED_TYPE_GENERIC,
@@ -39,10 +39,10 @@ pub fn store_credential(name: &str, secret: &str) -> Result<()> {
         Persist: CRED_PERSIST_LOCAL_MACHINE,
         AttributeCount: 0,
         Attributes: std::ptr::null_mut(),
-        TargetAlias: std::ptr::null_mut(),
-        Comment: std::ptr::null_mut(),
+        TargetAlias: windows::core::PWSTR(std::ptr::null_mut()),
+        Comment: windows::core::PWSTR(std::ptr::null_mut()),
         LastWritten: Default::default(),
-        Flags: 0,
+        Flags: windows::Win32::Security::Credentials::CRED_FLAGS(0),
     };
     
     unsafe {
@@ -134,7 +134,7 @@ pub fn list_credentials(prefix: Option<&str>) -> Result<Vec<String>> {
         
         CredEnumerateW(
             windows::core::PCWSTR::from_raw(filter_wide.as_ptr()),
-            0,
+            windows::Win32::Security::Credentials::CRED_ENUMERATE_FLAGS(0),
             &mut count,
             &mut cred_ptr,
         )?;

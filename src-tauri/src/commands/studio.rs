@@ -120,65 +120,69 @@ pub struct FileTreeNode {
     pub modified_at: Option<i64>,
 }
 
-async fn build_file_tree(root: &PathBuf, current: &PathBuf) -> Result<Vec<FileTreeNode>, String> {
-    let mut nodes = Vec::new();
-    
-    let mut entries = tokio::fs::read_dir(current).await.map_err(|e| e.to_string())?;
-    let mut entries_vec = Vec::new();
-    
-    while let Some(entry) = entries.next_entry().await.map_err(|e| e.to_string())? {
-        entries_vec.push(entry);
-    }
-    
-    // Sort: directories first, then files, alphabetically
-    entries_vec.sort_by(|a, b| {
-        let a_dir = a.file_type().await.map(|t| t.is_dir()).unwrap_or(false);
-        let b_dir = b.file_type().await.map(|t| t.is_dir()).unwrap_or(false);
-        match (a_dir, b_dir) {
-            (true, false) => std::cmp::Ordering::Less,
-            (false, true) => std::cmp::Ordering::Greater,
-            _ => a.file_name().cmp(&b.file_name()),
-        }
-    });
-    
-    for entry in entries_vec {
-        let path = entry.path();
-        let name = entry.file_name().to_string_lossy().to_string();
-        let file_type = entry.file_type().await.map_err(|e| e.to_string())?;
-        let metadata = entry.metadata().await.map_err(|e| e.to_string())?;
+fn build_file_tree<'a>(root: &'a PathBuf, current: &'a PathBuf) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Vec<FileTreeNode>, String>> + Send + 'a>> {
+    let root = root.clone();
+    let current = current.clone();
+    Box::pin(async move {
+        let mut nodes = Vec::new();
         
-        let id = Uuid::new_v4().to_string();
-        let relative_path = path.strip_prefix(root).unwrap_or(&path).to_string_lossy().to_string();
+        let mut entries = tokio::fs::read_dir(&current).await.map_err(|e| e.to_string())?;
+        let mut entries_vec = Vec::new();
         
-        if file_type.is_dir() {
-            let children = build_file_tree(root, &path).await.ok();
-            nodes.push(FileTreeNode {
-                id,
-                name,
-                path: relative_path,
-                r#type: "directory".to_string(),
-                children,
-                is_open: Some(false),
-                is_selected: Some(false),
-                size: None,
-                modified_at: metadata.modified().ok().map(|t| t.duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64),
-            });
-        } else {
-            nodes.push(FileTreeNode {
-                id,
-                name,
-                path: relative_path,
-                r#type: "file".to_string(),
-                children: None,
-                is_open: None,
-                is_selected: Some(false),
-                size: Some(metadata.len()),
-                modified_at: metadata.modified().ok().map(|t| t.duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64),
-            });
+        while let Some(entry) = entries.next_entry().await.map_err(|e| e.to_string())? {
+            let file_type = entry.file_type().await.map_err(|e| e.to_string())?;
+            entries_vec.push((entry, file_type));
         }
-    }
-    
-    Ok(nodes)
+        
+        // Sort: directories first, then files, alphabetically
+        entries_vec.sort_by(|a, b| {
+            let a_dir = a.1.is_dir();
+            let b_dir = b.1.is_dir();
+            match (a_dir, b_dir) {
+                (true, false) => std::cmp::Ordering::Less,
+                (false, true) => std::cmp::Ordering::Greater,
+                _ => a.0.file_name().cmp(&b.0.file_name()),
+            }
+        });
+        
+        for (entry, file_type) in entries_vec {
+            let path = entry.path();
+            let name = entry.file_name().to_string_lossy().to_string();
+            let metadata = entry.metadata().await.map_err(|e| e.to_string())?;
+            
+            let id = Uuid::new_v4().to_string();
+            let relative_path = path.strip_prefix(&root).unwrap_or(&path).to_string_lossy().to_string();
+            
+            if file_type.is_dir() {
+                let children = build_file_tree(&root, &path).await.ok();
+                nodes.push(FileTreeNode {
+                    id,
+                    name,
+                    path: relative_path,
+                    r#type: "directory".to_string(),
+                    children,
+                    is_open: Some(false),
+                    is_selected: Some(false),
+                    size: None,
+                    modified_at: metadata.modified().ok().map(|t| t.duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64),
+                });
+            } else {
+                nodes.push(FileTreeNode {
+                    id,
+                    name,
+                    path: relative_path,
+                    r#type: "file".to_string(),
+                    children: None,
+                    is_open: None,
+                    is_selected: Some(false),
+                    size: Some(metadata.len()),
+                    modified_at: metadata.modified().ok().map(|t| t.duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64),
+                });
+            }
+        }
+        
+        Ok(nodes)
+    })
 }
 
 #[tauri::command]

@@ -3,6 +3,7 @@
 use super::adapter::*;
 use super::openai::OpenAIProvider;
 use anyhow::Result;
+use async_trait::async_trait;
 
 pub struct NimProvider {
     inner: OpenAIProvider,

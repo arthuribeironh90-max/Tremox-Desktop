@@ -1,0 +1,74 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT * FROM nexos_consumption ORDER BY timestamp DESC LIMIT 1000",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text"
+      },
+      {
+        "name": "conversation_id",
+        "ordinal": 1,
+        "type_info": "Text"
+      },
+      {
+        "name": "message_id",
+        "ordinal": 2,
+        "type_info": "Text"
+      },
+      {
+        "name": "model_identity",
+        "ordinal": 3,
+        "type_info": "Text"
+      },
+      {
+        "name": "model_name",
+        "ordinal": 4,
+        "type_info": "Text"
+      },
+      {
+        "name": "provider_name",
+        "ordinal": 5,
+        "type_info": "Text"
+      },
+      {
+        "name": "tokens_input",
+        "ordinal": 6,
+        "type_info": "Integer"
+      },
+      {
+        "name": "tokens_output",
+        "ordinal": 7,
+        "type_info": "Integer"
+      },
+      {
+        "name": "cost",
+        "ordinal": 8,
+        "type_info": "Float"
+      },
+      {
+        "name": "timestamp",
+        "ordinal": 9,
+        "type_info": "Integer"
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "3ed8b3be9ca9bddc039b783049ac31ae39e15dc05f9c5a4cd8e3fa6048b265af"
+}

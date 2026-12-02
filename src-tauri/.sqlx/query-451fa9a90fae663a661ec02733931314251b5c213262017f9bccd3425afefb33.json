@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            UPDATE providers \n            SET display_name = ?, api_key_credential_name = ?, base_url = ?, is_active = ?, \n                models_cache = ?, last_validated_at = ?\n            WHERE id = ?\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "451fa9a90fae663a661ec02733931314251b5c213262017f9bccd3425afefb33"
+}

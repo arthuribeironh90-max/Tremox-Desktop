@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            INSERT INTO providers (id, name, display_name, api_key_credential_name, base_url, is_active, models_cache, last_validated_at, created_at)\n            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 9
+    },
+    "nullable": []
+  },
+  "hash": "36c21ca00528f599f71bb4d9b1107f776d6f18bb871e37515c6678cdd4ee42af"
+}

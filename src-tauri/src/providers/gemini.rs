@@ -2,9 +2,10 @@
 
 use super::adapter::*;
 use anyhow::Result;
+use async_trait::async_trait;
 use reqwest::Client;
 use serde_json::{json, Value};
-use futures::Stream;
+use futures::{Stream, StreamExt, stream};
 
 pub struct GeminiProvider {
     client: Client,
@@ -70,7 +71,8 @@ impl AiProvider for GeminiProvider {
             .await?;
         
         let data: Value = resp.json().await?;
-        let models = data["models"].as_array().unwrap_or(&vec![]);
+        let empty_vec = vec![];
+        let models = data["models"].as_array().unwrap_or(&empty_vec);
         
         let mut result = Vec::new();
         for model in models {
@@ -127,7 +129,7 @@ impl AiProvider for GeminiProvider {
         self.parse_response(&data)
     }
     
-    async fn chat_completion_stream(&self, request: ChatRequest, api_key: &str, base_url: Option<&str>) -> Result<Box<dyn Stream<Item = Result<ChatChunk>> + Send + Unpin>> {
+    async fn chat_completion_stream(&self, request: ChatRequest, api_key: &str, base_url: Option<&str>) -> Result<Box<dyn futures::Stream<Item = Result<ChatChunk>> + Send + Unpin>> {
         let url = format!(
             "{}/models/{}:streamGenerateContent?alt=sse",
             base_url.unwrap_or(self.default_base_url()),
@@ -142,17 +144,32 @@ impl AiProvider for GeminiProvider {
             .send()
             .await?;
         
-        let stream = resp.bytes_stream();
-        let stream = stream
-            .map(move |chunk| {
-                let chunk = chunk?;
-                let text = String::from_utf8_lossy(&chunk);
-                parse_sse_stream(&text)
-            })
-            .filter_map(|r| async move { r.transpose() })
-            .flatten();
+        let byte_stream = resp.bytes_stream();
+        let (tx, rx) = futures::channel::mpsc::unbounded();
         
-        Ok(Box::new(stream))
+        tokio::spawn(async move {
+            let mut byte_stream = byte_stream;
+            while let Some(chunk_result) = byte_stream.next().await {
+                match chunk_result {
+                    Ok(chunk) => {
+                        let text = String::from_utf8_lossy(&chunk);
+                        for line in text.lines() {
+                            if let Ok(Some(chunk)) = GeminiProvider::new().parse_chunk(line) {
+                                if tx.unbounded_send(Ok(chunk)).is_err() {
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        let _ = tx.unbounded_send(Err(anyhow::anyhow!("Stream error: {}", e)));
+                        return;
+                    }
+                }
+            }
+        });
+        
+        Ok(Box::new(futures::stream::StreamExt::boxed(rx)))
     }
     
     fn supports_reasoning(&self, model: &str, level: ReasoningLevel) -> bool {
@@ -239,10 +256,11 @@ impl AiProvider for GeminiProvider {
     }
     
     fn parse_response(&self, body: &Value) -> Result<ChatResponse> {
-        let candidates = body["candidates"].as_array().unwrap_or(&vec![]);
+        let empty_vec = vec![];
+        let candidates = body["candidates"].as_array().unwrap_or(&empty_vec);
         let candidate = &candidates[0];
         let content = &candidate["content"];
-        let parts = content["parts"].as_array().unwrap_or(&vec![]);
+        let parts = content["parts"].as_array().unwrap_or(&empty_vec);
         
         let text = parts.iter()
             .filter_map(|p| p["text"].as_str())
@@ -277,7 +295,7 @@ impl AiProvider for GeminiProvider {
                 },
                 finish_reason: if has_tool_calls { FinishReason::ToolCalls } else { FinishReason::Stop },
             }],
-            usage: body["usageMetadata"].as_ref().map(|u| Usage {
+            usage: body.get("usageMetadata").map(|u| Usage {
                 prompt_tokens: u["promptTokenCount"].as_u64().unwrap_or(0) as u32,
                 completion_tokens: u["candidatesTokenCount"].as_u64().unwrap_or(0) as u32,
                 total_tokens: u["totalTokenCount"].as_u64().unwrap_or(0) as u32,
@@ -291,13 +309,12 @@ impl AiProvider for GeminiProvider {
         }
         
         let chunk: Value = serde_json::from_str(line)?;
-        let candidates_val = chunk["candidates"].as_array();
-        let candidates = candidates_val.unwrap_or_else(|| &Vec::new());
+        let empty_vec = Vec::new();
+        let candidates = chunk["candidates"].as_array().unwrap_or(&empty_vec);
         
         if let Some(candidate) = candidates.first() {
             let content = &candidate["content"];
-            let parts_val = content["parts"].as_array();
-            let parts = parts_val.unwrap_or_else(|| &Vec::new());
+            let parts = content["parts"].as_array().unwrap_or(&empty_vec);
             
             let text = parts.iter()
                 .filter_map(|p| p["text"].as_str())

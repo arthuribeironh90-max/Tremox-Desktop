@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            INSERT INTO nexos_rates (id, provider_name, model_name, input_cost_per_1k, output_cost_per_1k, currency, updated_at)\n            VALUES (?, ?, ?, ?, ?, ?, ?)\n            ON CONFLICT(provider_name, model_name) DO UPDATE SET\n                input_cost_per_1k = excluded.input_cost_per_1k,\n                output_cost_per_1k = excluded.output_cost_per_1k,\n                currency = excluded.currency,\n                updated_at = excluded.updated_at\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "04b3752df7057b85caad63724f27aec58c035b4123df5dd398a1d3a4c851cd6f"
+}

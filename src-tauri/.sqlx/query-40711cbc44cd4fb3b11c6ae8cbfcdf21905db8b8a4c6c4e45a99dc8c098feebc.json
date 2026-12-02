@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            INSERT INTO recent_projects (id, path, name, language, framework, git_enabled, last_opened_at)\n            VALUES (?, ?, ?, ?, ?, ?, ?)\n            ON CONFLICT(path) DO UPDATE SET\n                name = excluded.name,\n                language = excluded.language,\n                framework = excluded.framework,\n                git_enabled = excluded.git_enabled,\n                last_opened_at = excluded.last_opened_at\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "40711cbc44cd4fb3b11c6ae8cbfcdf21905db8b8a4c6c4e45a99dc8c098feebc"
+}

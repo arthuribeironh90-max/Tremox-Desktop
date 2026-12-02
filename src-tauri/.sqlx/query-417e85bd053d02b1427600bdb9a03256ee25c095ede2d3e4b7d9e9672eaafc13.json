@@ -1,0 +1,56 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT * FROM nexos_rates ORDER BY provider_name, model_name",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text"
+      },
+      {
+        "name": "provider_name",
+        "ordinal": 1,
+        "type_info": "Text"
+      },
+      {
+        "name": "model_name",
+        "ordinal": 2,
+        "type_info": "Text"
+      },
+      {
+        "name": "input_cost_per_1k",
+        "ordinal": 3,
+        "type_info": "Float"
+      },
+      {
+        "name": "output_cost_per_1k",
+        "ordinal": 4,
+        "type_info": "Float"
+      },
+      {
+        "name": "currency",
+        "ordinal": 5,
+        "type_info": "Text"
+      },
+      {
+        "name": "updated_at",
+        "ordinal": 6,
+        "type_info": "Integer"
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "417e85bd053d02b1427600bdb9a03256ee25c095ede2d3e4b7d9e9672eaafc13"
+}

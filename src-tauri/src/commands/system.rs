@@ -3,6 +3,8 @@
 use tauri::{AppHandle, Manager};
 use serde::{Deserialize, Serialize};
 use std::process::Command;
+use std::sync::mpsc;
+use tauri_plugin_dialog::FilePath;
 
 #[derive(Debug, Serialize)]
 pub struct SelectFolderResponse {
@@ -13,11 +15,15 @@ pub struct SelectFolderResponse {
 pub async fn select_folder(app: AppHandle) -> Result<SelectFolderResponse, String> {
     use tauri_plugin_dialog::DialogExt;
     
-    let path = app.dialog()
+    let (tx, rx) = mpsc::channel();
+    app.dialog()
         .file()
-        .pick_folder()
-        .await;
+        .pick_folder(move |path: Option<FilePath>| {
+            let result = path.map(|p| p.to_string());
+            tx.send(result).ok();
+        });
     
+    let path = rx.recv().unwrap_or(None);
     Ok(SelectFolderResponse { path })
 }
 
@@ -50,7 +56,13 @@ pub async fn select_file(app: AppHandle, request: SelectFileRequest) -> Result<S
         }
     }
     
-    let path = dialog.pick_file().await;
+    let (tx, rx) = mpsc::channel();
+    dialog.pick_file(move |path: Option<FilePath>| {
+        let result = path.map(|p| p.to_string());
+        tx.send(result).ok();
+    });
+    
+    let path = rx.recv().unwrap_or(None);
     Ok(SelectFileResponse { path })
 }
 
@@ -78,7 +90,13 @@ pub async fn save_file_dialog(app: AppHandle, request: SaveFileRequest) -> Resul
         }
     }
     
-    let path = dialog.set_file_name(&request.default_path).save_file().await;
+    let (tx, rx) = mpsc::channel();
+    dialog.set_file_name(&request.default_path).save_file(move |path: Option<FilePath>| {
+        let result = path.map(|p| p.to_string());
+        tx.send(result).ok();
+    });
+    
+    let path = rx.recv().unwrap_or(None);
     Ok(SaveFileResponse { path })
 }
 
@@ -121,7 +139,7 @@ pub async fn show_message_box(app: AppHandle, request: MessageBoxRequest) -> Res
 #[tauri::command]
 pub async fn open_external(url: String) -> Result<(), String> {
     use tauri_plugin_opener::open_url;
-    open_url(&url).await.map_err(|e| e.to_string())
+    open_url(&url, Option::<&str>::None).map_err(|e| e.to_string())
 }
 
 #[derive(Debug, Serialize)]

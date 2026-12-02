@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            UPDATE messages \n            SET content = ?, reasoning = ?, model_used = ?, provider_used = ?, \n                tokens_input = ?, tokens_output = ?, cost_nexos = ?, cost_exos_provider = ?, \n                cost_exos_amount = ?, is_streaming = ?, tool_calls = ?, tool_call_id = ?\n            WHERE id = ?\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 13
+    },
+    "nullable": []
+  },
+  "hash": "2ad51662082d0cea24e1858f5c50c7f06b242140fe6ad1a439ef0b4da8b0eea5"
+}
