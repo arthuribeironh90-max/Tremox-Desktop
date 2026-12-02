@@ -1,0 +1,83 @@
+[package]
+name = "tremox-desktop"
+version = "0.1.0"
+description = "Tremox Desktop - AI Assistant for Windows"
+authors = ["Arthur"]
+edition = "2024"
+
+[lib]
+name = "tremox_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# Tauri
+tauri = { version = "2" }
+tauri-plugin-opener = "2"
+tauri-plugin-sql = { version = "2" }
+tauri-plugin-clipboard-manager = "2"
+tauri-plugin-shell = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-store = "2"
+
+# Database
+sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "sqlite", "chrono", "uuid", "json", "migrate"] }
+libsql = { version = "0.10", features = ["sync"] }
+tokio = { version = "1", features = ["full"] }
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["serde", "v4", "v7"] }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_with = "3"
+
+# HTTP & Providers
+reqwest = { version = "0.12", features = ["json", "rustls-tls", "stream", "gzip", "brotli"] }
+http = "1"
+mime = "0.3"
+
+# Security (Windows Credential Manager)
+windows = { version = "0.58", features = [
+    "Win32_Security_Credentials",
+    "Win32_Foundation",
+    "Win32_Security_Cryptography",
+    "Win32_System_DataExchange",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+# Crypto for key derivation
+ring = "0.17"
+zeroize = "1.8"
+
+# Utils
+anyhow = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+once_cell = "1"
+lazy_static = "1"
+regex = "1"
+url = "2"
+base64 = "0.22"
+async-trait = "0.1"
+futures = "0.3"
+
+# File watching for Studio
+notify = { version = "6", features = ["serde"] }
+
+# Process execution for Studio terminal
+tokio-util = { version = "0.7", features = ["codec"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
+
+[profile.dev]
+debug = true

@@ -1,0 +1,61 @@
+name: Build Windows Installer
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:  # permite rodar manualmente na aba Actions
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write  # necessário para criar release
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: .
+
+      - name: Build frontend
+        run: npm run build
+        working-directory: .
+
+      - name: Build Tauri App
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: tremox-v__VERSION__
+          releaseName: 'Tremox Desktop v__VERSION__'
+          releaseBody: |
+            ## Tremox Desktop v__VERSION__
+            
+            ### Novidades
+            - Build automático via GitHub Actions
+            - Instalador Windows (.msi/.exe)
+            
+            ### Como instalar
+            1. Baixe o arquivo `.msi` ou `.exe` abaixo
+            2. Execute e siga o instalador
+            3. Configure suas chaves de API nas Configurações > Provedores
+          prerelease: false
+          draft: false
+          args: --target x86_64-pc-windows-msvc
