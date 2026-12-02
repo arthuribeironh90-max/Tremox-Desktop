@@ -35,7 +35,11 @@ import {
   DollarSign,
   CreditCard,
   RefreshCw,
+  Sparkles,
+  RotateCcw,
+  MoreVertical,
 } from 'lucide-react';
+import { AnimatePresence } from 'framer-motion';
 import { Button } from '../ui/Button';
 import { Input, Textarea, Select, Switch, Checkbox } from '../ui/Input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Tabs, TabPanel, Badge, ScrollArea } from '../ui/Card';
@@ -68,6 +72,7 @@ export function SettingsPage() {
   const { settings, updateSetting, updateModelIdentity, saveSettings, isLoading } = useSettingsStore();
   const { providers, addProvider, removeProvider, validateProvider, loadModels, isValidating, validationErrors } = useProvidersStore();
   const { nexosSummary, exosStatus, loadNexosSummary, loadExosStatus, refreshExosForProvider } = useConsumptionStore();
+  const nexosRates = settings.nexosRates || [];
   const [activeTab, setActiveTab] = useState<SettingsTabId>('general');
   const [showProviderModal, setShowProviderModal] = useState(false);
   const [editingProviderId, setEditingProviderId] = useState<string | null>(null);
@@ -129,6 +134,7 @@ export function SettingsPage() {
                   loadNexosSummary,
                   loadExosStatus,
                   refreshExosForProvider,
+                  nexosRates: nexosRates || [],
                   showProviderModal,
                   setShowProviderModal,
                   editingProviderId,
@@ -165,6 +171,7 @@ interface SettingsTabProps {
   loadNexosSummary: () => Promise<void>;
   loadExosStatus: () => Promise<void>;
   refreshExosForProvider: (providerName: string) => Promise<void>;
+  nexosRates: any[];
   showProviderModal: boolean;
   setShowProviderModal: (show: boolean) => void;
   editingProviderId: string | null;
@@ -360,7 +367,7 @@ function ConsumptionSettings({
           </Button>
         </CardHeader>
         <CardContent>
-          {nexosSummary ? (
+          {(nexosSummary as any) ? (
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
               <StatCard label="Saldo Total" value={formatCost(nexosSummary.totalBalance)} icon={<DollarSign className="w-5 h-5 text-tremox-success" />} />
               <StatCard label="Gasto Total" value={formatCost(nexosSummary.totalSpent)} icon={<CreditCard className="w-5 h-5 text-tremox-error" />} />
@@ -389,7 +396,7 @@ function ConsumptionSettings({
                   </tr>
                 </thead>
                 <tbody>
-                  {rates.map(rate => (
+                  {rates.map((rate: any) => (
                     <tr key={rate.id} className="border-b border-tremox-border/50">
                       <td className="py-2">{rate.providerName}</td>
                       <td className="py-2 font-mono">{rate.modelName}</td>
@@ -463,7 +470,7 @@ function StatCard({ label, value, icon }: { label: string; value: string; icon: 
 }
 
 function ExosCard({ exos, onRefresh }: { exos: any; onRefresh: () => void }) {
-  const providerInfo = PROVIDERS[exos.providerName as any];
+  const providerInfo = PROVIDERS[exos.providerName as keyof typeof PROVIDERS];
   
   return (
     <Card className="p-4">

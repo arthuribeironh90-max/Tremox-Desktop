@@ -22,6 +22,8 @@ import {
   Sparkles,
   Terminal,
   Loader2,
+  Plus,
+  Trash2,
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Input, Textarea } from '../ui/Input';
@@ -458,8 +460,8 @@ export function ConversationList({ onNewConversation }: ConversationListProps) {
           variant="primary"
           size="sm"
           fullWidth
-          leftIcon={<Icon className="w-4 h-4" />}>
-          <Plus className="w-4 h-4" /> Nova conversa
+          leftIcon={<Plus className="w-4 h-4" />}>
+          Nova conversa
         </Button>
       </div>
       
@@ -506,7 +508,7 @@ interface ConversationItemProps {
 }
 
 function ConversationItem({ conversation, isActive, onClick, onDelete, hovered, onHover, onLeave }: ConversationItemProps) {
-  const identity = MODEL_IDENTITIES[conversation.modelIdentity as any];
+  const identity = MODEL_IDENTITIES[conversation.modelIdentity as keyof typeof MODEL_IDENTITIES];
   
   return (
     <div
@@ -647,5 +649,3 @@ export function ChatPage() {
   );
 }
 
-// Import icons
-import { Plus, Trash2, Icon } from 'lucide-react';

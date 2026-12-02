@@ -102,7 +102,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     }
     
     return (
-      <Label htmlFor={finalId} required={required} helpText={helpText && !error} error={error}>
+      <Label htmlFor={finalId} required={required} helpText={helpText && !error ? helpText : undefined} error={error}>
         <div className="relative">
           {(leftIcon || leftElement) && (
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-tremox-text-muted">
@@ -116,7 +116,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             disabled={disabled}
             readOnly={readOnly}
             aria-invalid={!!error}
-            aria-describedby={describedBy}
+            aria-describedby={describedBy || undefined}
             className={cn(
               'w-full bg-tremox-bg-secondary border border-tremox-border',
               'text-tremox-text placeholder-tremox-text-muted',
@@ -205,7 +205,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     };
     
     return (
-      <Label htmlFor={finalId} required={required} helpText={helpText && !error} error={error}>
+      <Label htmlFor={finalId} required={required} helpText={helpText && !error ? helpText : undefined} error={error}>
         <div className="relative">
           <textarea
             ref={ref}
@@ -213,7 +213,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
             disabled={disabled}
             readOnly={readOnly}
             aria-invalid={!!error}
-            aria-describedby={describedBy}
+            aria-describedby={describedBy || undefined}
             rows={minRows}
             style={{ minHeight: `${minRows * 1.5}rem`, maxHeight: maxRows ? `${maxRows * 1.5}rem` : undefined }}
             maxLength={maxLength}
@@ -314,14 +314,14 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     }, {} as Record<string, SelectOption[]>);
     
     return (
-      <Label htmlFor={finalId} required={required} helpText={helpText && !error} error={error}>
+      <Label htmlFor={finalId} required={required} helpText={helpText && !error ? helpText : undefined} error={error}>
         <div className="relative">
           <select
             ref={ref}
             id={finalId}
             disabled={disabled}
             aria-invalid={!!error}
-            aria-describedby={describedBy}
+            aria-describedby={describedBy || undefined}
             multiple={multiple}
             value={value}
             onChange={onChange}
