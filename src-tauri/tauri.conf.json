@@ -46,7 +46,6 @@
       "nsis": {
         "installerIcon": "icons/icon.ico",
         "headerImage": "icons/icon.ico",
-        "license": null,
         "welcomeImage": "icons/icon.ico"
       }
     },

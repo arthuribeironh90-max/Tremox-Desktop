@@ -56,6 +56,6 @@ jobs:
             1. Baixe o arquivo `.msi` ou `.exe` abaixo
             2. Execute e siga o instalador
             3. Configure suas chaves de API nas Configurações > Provedores
+          releaseDraft: false
           prerelease: false
-          draft: false
           args: --target x86_64-pc-windows-msvc
