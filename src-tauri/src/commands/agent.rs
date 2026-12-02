@@ -175,7 +175,8 @@ async fn execute_search_files(params: &serde_json::Value, project_path: &str) ->
     Ok(serde_json::json!({ "matches": results }))
 }
 
-async fn search_files_recursive(dir: &PathBuf, pattern: &str, project_root: &str, results: &mut Vec<serde_json::Value>) -> Result<(), String> {
+fn search_files_recursive<'a>(dir: &'a PathBuf, pattern: &'a str, project_root: &'a str, results: &'a mut Vec<serde_json::Value>) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), String>> + Send + 'a>> {
+    Box::pin(async move {
     let mut entries = tokio::fs::read_dir(dir).await.map_err(|e| e.to_string())?;
     
     while let Some(entry) = entries.next_entry().await.map_err(|e| e.to_string())? {
@@ -211,6 +212,7 @@ async fn search_files_recursive(dir: &PathBuf, pattern: &str, project_root: &str
         }
     }
     Ok(())
+    })
 }
 
 async fn execute_get_diagnostics(params: &serde_json::Value, project_path: &str) -> Result<serde_json::Value, String> {

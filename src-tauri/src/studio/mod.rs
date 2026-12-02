@@ -27,7 +27,7 @@ pub async fn open_project(path: &str) -> Result<ProjectInfo> {
     })
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct ProjectInfo {
     pub path: String,
     pub name: String,

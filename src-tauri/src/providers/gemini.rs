@@ -291,11 +291,11 @@ impl AiProvider for GeminiProvider {
         }
         
         let chunk: Value = serde_json::from_str(line)?;
-        let candidates = chunk["candidates"].as_array().unwrap_or(&vec![]);
+        let candidates = chunk["candidates"].as_array().unwrap_or(&Vec::new());
         
         if let Some(candidate) = candidates.first() {
             let content = &candidate["content"];
-            let parts = content["parts"].as_array().unwrap_or(&vec![]);
+            let parts = content["parts"].as_array().unwrap_or(&Vec::new());
             
             let text = parts.iter()
                 .filter_map(|p| p["text"].as_str())
